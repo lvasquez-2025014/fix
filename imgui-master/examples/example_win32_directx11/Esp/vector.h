@@ -1,7 +1,7 @@
 #pragma once
 
 #include "lib.h"
-// Variables de Selección
+// Variables de SelecciÃ³n
 uint32_t selectedEntity = 0;
 std::string selectedName = "";
 float selectedDist = 0.0f;
@@ -1503,7 +1503,7 @@ Quaternion Quaternion::LookRotation(Vector3 forward, Vector3 upwards)
         quaternion.w = sqrt(1.0 + radicand) * 0.5;
         float recip = 1.0 / (4.0 * quaternion.w);
         quaternion.x = (upwards.z - forward.y) * recip;
-        quaternion.y = (forward.x - right.x) * recip;
+        quaternion.y = (forward.x - right.z) * recip;
         quaternion.z = (right.y - upwards.x) * recip;
     }
     else if (right.x >= upwards.y && right.x >= forward.z)
@@ -2055,7 +2055,7 @@ private:
     }
 };
 
-// Definición del enum para los estados de la partida
+// DefiniciÃ³n del enum para los estados de la partida
 enum MatchStatusEnum {
     MATCH_NOT_STARTED = 0,
     MATCH_RUNNING = 1,

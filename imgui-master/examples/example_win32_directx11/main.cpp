@@ -25,17 +25,179 @@ public:
 inline c_datos datos;
 
 
+static const char* KeyName(int vk)
+{
+    if (vk <= 0 || vk == VK_CANCEL) return "-";
+    switch (vk) {
+    case VK_LBUTTON:  return "M1";
+    case VK_RBUTTON:  return "M2";
+    case VK_MBUTTON:  return "M3";
+    case VK_XBUTTON1: return "M4";
+    case VK_XBUTTON2: return "M5";
+    case VK_INSERT:   return "INS";
+    case VK_SPACE:    return "SPACE";
+    case VK_SHIFT:    return "SHIFT";
+    case VK_LSHIFT:   return "LSHIFT";
+    case VK_RSHIFT:   return "RSHIFT";
+    case VK_CONTROL:  return "CTRL";
+    case VK_LCONTROL: return "LCTRL";
+    case VK_RCONTROL: return "RCTRL";
+    case VK_MENU:     return "ALT";
+    case VK_LMENU:    return "LALT";
+    case VK_RMENU:    return "RALT";
+    case VK_CAPITAL:  return "CAPS";
+    case VK_TAB:      return "TAB";
+    case VK_ESCAPE:   return "ESC";
+    case VK_RETURN:   return "ENTER";
+    case VK_BACK:     return "BACK";
+    case VK_DELETE:   return "DEL";
+    case VK_UP:       return "UP";
+    case VK_DOWN:     return "DOWN";
+    case VK_LEFT:     return "LEFT";
+    case VK_RIGHT:    return "RIGHT";
+    case VK_HOME:     return "HOME";
+    case VK_END:      return "END";
+    case VK_PRIOR:    return "PGUP";
+    case VK_NEXT:     return "PGDN";
+    default:
+        if (vk >= 'A' && vk <= 'Z') {
+            static char b[2];
+            b[0] = (char)vk; b[1] = 0;
+            return b;
+        }
+        if (vk >= '0' && vk <= '9') {
+            static char b[2];
+            b[0] = (char)vk; b[1] = 0;
+            return b;
+        }
+        if (vk >= VK_F1 && vk <= VK_F24) {
+            static char b[8];
+            snprintf(b, sizeof(b), "F%d", vk - VK_F1 + 1);
+            return b;
+        }
+        return "KEY";
+    }
+}
+
+static bool g_anyKeybindCapturing = false;
+
+static void ClearKeyFromOtherBinds(int key, int* currentPtr)
+{
+    int* allBinds[] = { &TpWallBind, &SilentAimBind, &RageAimBind, &MemoryAimBind, &SpeedRunBind, &TelaParadaBind, &GhostLagKey, &FakeLagKey };
+    for (int* ptr : allBinds) {
+        if (ptr != currentPtr && *ptr == key) {
+            *ptr = 0;
+        }
+    }
+}
+
+static void InlineKeybindChip(const char* id, int* keyPtr)
+{
+    static std::unordered_map<ImGuiID, bool> capturing;
+    static std::unordered_map<ImGuiID, float> captureStart;
+
+    ImGuiID kid = ImGui::GetID(id);
+    bool& cap = capturing[kid];
+    float& capT = captureStart[kid];
+
+    const char* txt = cap ? "..." : KeyName(*keyPtr);
+    ImVec2 ts = ImGui::CalcTextSize(txt);
+    float chipW = (ts.x + 14.0f < 36.0f) ? 36.0f : (ts.x + 14.0f);
+    float chipH = 18.0f;
+
+    float avail = ImGui::GetContentRegionAvail().x;
+    if (avail > chipW) {
+        ImGui::SameLine(ImGui::GetCursorPosX() + avail - chipW);
+    } else {
+        ImGui::SameLine();
+    }
+
+    ImVec2 pMin = ImGui::GetCursorScreenPos();
+    pMin.y += 1.0f;
+    ImVec2 pMax(pMin.x + chipW, pMin.y + chipH);
+    ImGui::InvisibleButton(id, ImVec2(chipW, chipH));
+    bool hov = ImGui::IsItemHovered();
+
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    ImU32 bg = cap ? IM_COL32(74, 158, 255, 55) : (hov ? IM_COL32(45, 52, 66, 255) : IM_COL32(28, 32, 41, 255));
+    ImU32 bc = cap ? IM_COL32(74, 158, 255, 255) : (hov ? IM_COL32(95, 130, 185, 255) : IM_COL32(52, 58, 72, 255));
+    ImU32 tc = cap ? IM_COL32(74, 158, 255, 255) : (*keyPtr ? IM_COL32(235, 238, 245, 255) : IM_COL32(130, 136, 150, 255));
+
+    dl->AddRectFilled(pMin, pMax, bg, 4.0f);
+    dl->AddRect(pMin, pMax, bc, 4.0f, 0, 1.0f);
+    dl->AddText(ImVec2(pMin.x + (chipW - ts.x) * 0.5f, pMin.y + (chipH - ts.y) * 0.5f), tc, txt);
+
+    if (cap) {
+        g_anyKeybindCapturing = true;
+        if (ImGui::IsMouseClicked(0) && hov) {
+            cap = false;
+        } else {
+            float now = (float)GetTickCount64() / 1000.0f;
+            for (int key = 0x01; key < 0xFE; key++) {
+                if (key == VK_ESCAPE) {
+                    if (GetAsyncKeyState(key) & 0x8000) {
+                        *keyPtr = 0;
+                        cap = false;
+                        break;
+                    }
+                    continue;
+                }
+                if (key == VK_INSERT || key == VK_DELETE) continue;
+                if (key == VK_LBUTTON && (hov || now - capT < 0.35f)) continue;
+                if (GetAsyncKeyState(key) & 0x8000) {
+                    *keyPtr = key;
+                    ClearKeyFromOtherBinds(key, keyPtr);
+                    cap = false;
+                    break;
+                }
+            }
+        }
+    } else if (ImGui::IsItemClicked(0)) {
+        cap = true;
+        capT = (float)GetTickCount64() / 1000.0f;
+        g_anyKeybindCapturing = true;
+    }
+}
+
+static void HandleHotkeyToggles()
+{
+    if (g_anyKeybindCapturing) return;
+    struct BindEntry { int* key; bool* state; bool wasDown; };
+    static BindEntry entries[] = {
+        { &SilentAimBind,  &AimbotEnabled,       false },
+        { &RageAimBind,    &RageAimEnabled,      false },
+        { &MemoryAimBind,  &MemoryAimEnabled,    false },
+        { &SpeedRunBind,   &SpeedRunEnabled,     false },
+        { &TelaParadaBind, &TelaParadaEnabled,   false },
+        { &GhostLagKey,    &GhostLagEnabled,     false },
+        { &FakeLagKey,     &FakeLagEnabled,      false },
+        { &TeleSpotBind,   &TeleSpotEnabled,     false },
+    };
+    for (auto& e : entries) {
+        int vk = *e.key;
+        if (vk <= 0) {
+            e.wasDown = false;
+            continue;
+        }
+        bool isDown = (GetAsyncKeyState(vk) & 0x8000) != 0;
+        if (isDown && !e.wasDown) {
+            *e.state = !(*e.state);
+        }
+        e.wasDown = isDown;
+    }
+}
+
 void ToggleClickability(bool clickable)
 {
     if (!hwnd) return;
 
     LONG_PTR exStyle = GetWindowLongPtr(hwnd, GWL_EXSTYLE);
+    exStyle |= WS_EX_TOPMOST | WS_EX_LAYERED | WS_EX_TOOLWINDOW;
     exStyle = clickable ? (exStyle & ~WS_EX_TRANSPARENT) : (exStyle | WS_EX_TRANSPARENT);
     SetWindowLongPtr(hwnd, GWL_EXSTYLE, exStyle);
 
-
-    SetLayeredWindowAttributes(hwnd, RGB(0, 0, 0), 255, LWA_ALPHA);
-    RedrawWindow(hwnd, nullptr, nullptr, RDW_ERASE | RDW_INVALIDATE | RDW_FRAME);
+    SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA);
+    SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_FRAMECHANGED);
 }
 
 
@@ -187,6 +349,15 @@ void SetupImGuiStyle()
 }
 
 // Main code
+static void SafeRunESP()
+{
+    __try {
+        ESP_line();
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER) {
+    }
+}
+
 int maindll()
 {
 
@@ -281,7 +452,6 @@ int maindll()
     if (image2::save == nullptr) D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, save_icon, sizeof(save_icon), &info, pump, &image2::save, 0);
     if (image2::login111 == nullptr) D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, logintaboxcy666666, sizeof(logintaboxcy666666), &info, pump, &image2::login111, 0);
     if (image2::Register111 == nullptr) D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, registertaboxcy666666, sizeof(registertaboxcy666666), &info, pump, &image2::Register111, 0);
-    if (logo == nullptr) D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, logotype2, sizeof(logotype2), &info, pump, &logo, 0);
     if (fu1l == nullptr) D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, net2, sizeof(net2), &info, pump, &fu1l, 0);
     if (image2::rayo == nullptr) D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, rayoo, sizeof(rayoo), &info, pump, &image2::rayo, 0);
     if (image2::flecha == nullptr) D3DX11CreateShaderResourceViewFromMemory(g_pd3dDevice, flechaa, sizeof(flechaa), &info, pump, &image2::flecha, 0);
@@ -322,14 +492,6 @@ int maindll()
         if (done)
             break;
 
-        // Handle window being minimized or screen locked
-        if (g_SwapChainOccluded && g_pSwapChain->Present(0, DXGI_PRESENT_TEST) == DXGI_STATUS_OCCLUDED)
-        {
-            ::Sleep(10);
-            continue;
-        }
-        g_SwapChainOccluded = false;
-
         // Handle window resize (we don't resize directly in the WM_SIZE handler)
         if (g_ResizeWidth != 0 && g_ResizeHeight != 0)
         {
@@ -340,6 +502,22 @@ int maindll()
         }
 
 
+
+        // Mantener el overlay siempre por encima del emulador (Z-order) y visible
+        {
+            static auto lastTopmostCheck = std::chrono::steady_clock::now();
+            auto now = std::chrono::steady_clock::now();
+            if (std::chrono::duration_cast<std::chrono::milliseconds>(now - lastTopmostCheck).count() >= 150)
+            {
+                lastTopmostCheck = now;
+                if (hwnd && IsWindow(hwnd))
+                {
+                    if (!IsWindowVisible(hwnd))
+                        ::ShowWindow(hwnd, SW_SHOWNA);
+                    ::SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOSENDCHANGING);
+                }
+            }
+        }
 
         // aqui llamamos el keybi tecla
 
@@ -364,6 +542,31 @@ int maindll()
 
         }
 
+        HandleHotkeyToggles();
+        g_anyKeybindCapturing = false;
+        NetLagManager::Frame();
+
+        // Hotkey [DELETE]: mata el proceso del emulador y cierra el panel limpiamente
+        if (GetAsyncKeyState(VK_DELETE) & 1)
+        {
+            SilentAimEngine::Stop();
+            NetLagManager::StopAll();
+            TeleSpotCombo::Stop();
+            EnabledEsp = false;
+
+            KillAdbZ();
+            KillProcessByFenix(L"HD-Player.exe");
+            KillProcessByFenix(L"Bluestacks.exe");
+            KillProcessByFenix(L"MSI App Player.exe");
+            KillProcessByFenix(L"HD-Adb.exe");
+            KillProcessByFenix(L"adb.exe");
+            KillProcessByFenix(L"BstkSVC.exe");
+
+            done = true;
+            ::PostQuitMessage(0);
+            break;
+        }
+
 
 
         //// Start the Dear ImGui frame
@@ -373,8 +576,7 @@ int maindll()
 
         if (EnabledEsp)
         {
-
-            ESP_line();
+            SafeRunESP();
         }
 
         SetupImGuiStyle();
@@ -515,373 +717,253 @@ int maindll()
 
             if (authenticed)
             {
+                ImGui::SetNextWindowSize(ImVec2(540, 380), ImGuiCond_Always);
+                ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(14, 12));
+                ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 4.0f);
+                ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 1.0f);
+                ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 3.0f);
+                ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(6, 4));
+                ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(8, 6));
+                ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.075f, 0.075f, 0.090f, 0.96f));
+                ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.16f, 0.16f, 0.20f, 1.0f));
+                ImGui::PushStyleColor(ImGuiCol_FrameBg, ImVec4(0.12f, 0.12f, 0.15f, 1.0f));
+                ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, ImVec4(0.16f, 0.16f, 0.20f, 1.0f));
+                ImGui::PushStyleColor(ImGuiCol_FrameBgActive, ImVec4(0.20f, 0.20f, 0.25f, 1.0f));
+                ImGui::PushStyleColor(ImGuiCol_CheckMark, color_edit4);
+                ImGui::PushStyleColor(ImGuiCol_SliderGrab, color_edit4);
+                ImGui::PushStyleColor(ImGuiCol_SliderGrabActive, color_edit4);
 
-                
-
-
-                ImGui::SetNextWindowSize(ImVec2(800, 500), ImGuiCond_Always);
-                if (ImGui::Begin("panel principal", &open, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse))
+                ImGuiWindowFlags winFlags = ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoTitleBar;
+                if (ImGui::Begin("panel principal", nullptr, winFlags))
                 {
+                    bool adbOk = EnabledEsp || (EspADB == "The Abd is active!");
 
-                    auto draw = ImGui::GetWindowDrawList();
-                    auto background_list1 = ImGui::GetBackgroundDrawList();
-                    ImVec2 pos = ImGui::GetWindowPos();
-                    ImVec2 size = ImGui::GetWindowSize();
-                    float splitX = size.x * 0.09f;
-                    float WIDTH3 = 800;
-                    float HEIGHT3 = 500;
-                    ImVec2 top_left1 = pos;
-                    ImVec2 bottom_right1 = ImVec2(pos.x + WIDTH3, pos.y + HEIGHT3);
-                    float rounding13313 = c::rounding;
-
-
-                    AddShadowRect(background_list1, top_left1, bottom_right1, ImColor(color_edit4), 0.f, ImVec2(0, 0), rounding13313);
-
-
-                    draw->AddRectFilled(pos, ImVec2(pos.x + splitX + 1.0f, pos.y + size.y), ImColor(13, 13, 13, 225), 8, ImDrawFlags_RoundCornersLeft);
-                    draw->AddRectFilled(ImVec2(pos.x + splitX, pos.y), ImVec2(pos.x + size.x, pos.y + size.y), ImColor(13, 13, 13, 255), 8, ImDrawFlags_RoundCornersRight);
-                    ImGui::GetBackgroundDrawList()->AddRect(pos, pos + ImVec2(800, 500), ImColor(color_edit4), 6, 0, 2.0f);
-
-
-                    ImVec2 size44 = ImVec2(66, 66);  // ← tamaño cuadrado para mejor calidad
-                    ImGui::SetCursorPos(ImVec2(
-                        (splitX - size44.x) * 1.5f,  // ← centrado horizontalmente en el panel izquierdo
-                        25.0f                          // ← margen superior
-                    ));
-                    ImVec2 pos44 = ImGui::GetCursorScreenPos();
-                    ImVec2 center2 = ImVec2(
-                        pos44.x + size44.x * 0.5f,
-                        pos44.y + size44.y * 0.5f
-                    );
-                    float radius = size44.x * 0.5f;
-
-
-                    AddShadowCircle(draw, center2, radius, ImColor(color_edit4), 1.0f, ImVec2(0, 0));
-
-                    // Imagen con maxima calidad (UV completo 0,0 -> 1,1)
-                    draw->AddImageRounded(
-                        logo,
-                        pos44,
-                        ImVec2(pos44.x + size44.x, pos44.y + size44.y),
-                        ImVec2(0, 0), ImVec2(1, 1),
-                        IM_COL32(255, 255, 255, 255),
-                        radius  // ← borde circular para mejor presentacion
-                    );
-                    ImGui::Dummy(size44);
-
-
-                    ImGui::PushFont(Nev1);
-                    ImVec2 text_size = ImGui::CalcTextSize("OSTORGA");
-                    ImVec2 text_pos = ImVec2(
-                        pos.x + (size.x - text_size.x) * 0.5f,
-                        pos.y + (65.0f - text_size.y) * 0.5f + 10.0f  // ← alineado con el logo
-                    );
-                    ShadowText(draw, "OSTORGA", text_pos, ImColor(color_edit4), ImColor(color_edit4), 0.0f);
-                    ImGui::PopFont();
-
-                    ImVec2 glow_center = ImVec2(pos.x + size.x - 400, pos.y + size.y + 170);
-                    AddShadowRect(ImGui::GetWindowDrawList(), glow_center, glow_center, ImColor(color_edit4), 280.f, ImVec2(0, 0));
-                    // Dummy para el texto
-                    ImGui::SetCursorPos(ImVec2((size.x - text_size.x) * 0.5f, 10));
-                    ImGui::Dummy(text_size);
-
-
-                    tab_alpha = ImLerp(tab_alpha, (page == active_tab) ? 1.f : 0.f, 15.f * ImGui::GetIO().DeltaTime);
-                    if (tab_alpha < 0.01f && tab_add < 0.01f)
-                        active_tab = page;
-
-                    tab_alpha_1 = ImLerp(tab_alpha_1, (SkinsPage == active_tab_1) ? 1.f : 0.f, 22.f * ImGui::GetIO().DeltaTime);
-                    if (tab_alpha_1 < 0.01f && tab_add_1 < 0.01f)
-                        active_tab_1 = SkinsPage;
-
-                    tab_alpha_2 = ImLerp(tab_alpha_2, (page_switch == active_tab_2) ? 1.f : 0.f, 15.f * ImGui::GetIO().DeltaTime);
-                    if (tab_alpha_2 < 0.01f && tab_add_2 < 0.01f)
-                        active_tab_2 = page_switch;
-
-                    const auto& p = ImGui::GetWindowPos();
-                    const ImVec2& region = ImGui::GetContentRegionMax();
-
-                    ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(p.x, p.y), ImVec2(p.x + 80, p.y + region.y), ImGui::GetColorU32(c::child_rect), 12.f, ImDrawFlags_RoundCornersLeft);
-
-                    ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(p.x, p.y), ImVec2(p.x + 80, p.y + region.y), ImGui::GetColorU32(c::child_rect), 12.f, ImDrawFlags_RoundCornersLeft);
-
-
-
-                    /////////////////////////////////////////////////////////////////////////////////////////
-
-
-
-                    //tab
-                    ImGui::BeginGroup();
-                    {
-                        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 35));
-                        ImGui::SetCursorPos(ImVec2(16, 100));
-                        ImGui::BeginGroup();
-                        {
-                            if (ImGui::Tab("mains", (ImTextureID)image2::main, 0 == page, ImVec2(30, 30), ImVec2(17, 17))) page = 0;
-                           /* if (ImGui::Tab("glass", (ImTextureID)image2::save, 1 == page, ImVec2(30, 30), ImVec2(17, 17))) page = 1;*/
-                            if (ImGui::Tab("help", (ImTextureID)image2::gless, 2 == page, ImVec2(30, 30), ImVec2(17, 13))) page = 2;
-                            /*if (ImGui::Tab("help2", (ImTextureID)image2::rayo, 3 == page, ImVec2(30, 30), ImVec2(17, 17))) page = 3;*/
-                           /* if (ImGui::Tab("help3", (ImTextureID)image2::nieve, 4 == page, ImVec2(30, 30), ImVec2(17, 17))) page = 4;*/
-                           /* if (ImGui::Tab("help4", (ImTextureID)image2::panel, 5 == page, ImVec2(30, 30), ImVec2(17, 17))) page = 5;*/
-                            if (ImGui::Tab("settings", (ImTextureID)image2::settings, 6 == page, ImVec2(30, 30), ImVec2(17, 17))) page = 6;
+                    // Top bar: Tabs + ADB status
+                    const char* tabLabels[] = { "Combat", "Aimbot", "Visuals", "Config" };
+                    const int tabPages[] = { 0, 1, 2, 6 };
+                    for (int i = 0; i < 4; i++) {
+                        bool sel = (page == tabPages[i]);
+                        ImGui::PushStyleColor(ImGuiCol_Button, sel ? ImVec4(color_edit4.x, color_edit4.y, color_edit4.z, 0.22f) : ImVec4(0, 0, 0, 0));
+                        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(1, 1, 1, 0.07f));
+                        ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(1, 1, 1, 0.12f));
+                        ImGui::PushStyleColor(ImGuiCol_Text, sel ? ImVec4(0.95f, 0.95f, 0.98f, 1.0f) : ImVec4(0.55f, 0.57f, 0.63f, 1.0f));
+                        if (ImGui::Button(tabLabels[i], ImVec2(62, 22))) {
+                            page = tabPages[i];
+                            active_tab = page;
                         }
-                        ImGui::EndGroup();
-                        ImGui::PopStyleVar();
+                        ImGui::PopStyleColor(4);
+                        if (i < 3) ImGui::SameLine(0, 4);
                     }
-                    ImGui::EndGroup();
 
-                    //////////////////////////
-                    auto DrawGroupBox = [&](const char* title, ImVec2 pos, ImVec2 size)
-                        {
-                            ImDrawList* draw = ImGui::GetWindowDrawList();
-                            ImVec2 windowPos = ImGui::GetWindowPos();
+                    const char* adbLbl = adbOk ? "ADB: ON" : (adbboton ? "ADB: ..." : "ADB: OFF");
+                    ImVec4 adbCol = adbOk ? ImVec4(0.25f, 0.85f, 0.45f, 1.0f) : (adbboton ? ImVec4(0.95f, 0.75f, 0.20f, 1.0f) : ImVec4(0.55f, 0.57f, 0.63f, 1.0f));
+                    ImGui::SameLine(ImGui::GetWindowWidth() - ImGui::CalcTextSize(adbLbl).x - 16.0f);
+                    ImGui::TextColored(adbCol, "%s", adbLbl);
 
-                            ImVec2 p1 = ImVec2(windowPos.x + pos.x, windowPos.y + pos.y);
-                            ImVec2 p2 = ImVec2(p1.x + size.x, p1.y + size.y);
+                    ImGui::Separator();
+                    ImGui::Spacing();
 
+                    float colW = (ImGui::GetContentRegionAvail().x - 10.0f) * 0.5f;
+                    float colH = ImGui::GetContentRegionAvail().y;
 
-                            draw->AddRectFilled(p1, p2, IM_COL32(0, 0, 0, 80), 6.f);
-
-
-                            draw->AddRect(p1, p2, IM_COL32(60, 60, 80, 255), 6.f, 0, 1.5f);
-
-
-                            ImVec2 titleP1 = ImVec2(p1.x, p1.y);
-                            ImVec2 titleP2 = ImVec2(p2.x, p1.y + 28.f);
-                            draw->AddRectFilled(titleP1, titleP2, ImGui::GetColorU32(color_edit4), 6.f, ImDrawFlags_RoundCornersTop);
-
-
-                            draw->AddLine(
-                                ImVec2(p1.x, p1.y + 28.f),
-                                ImVec2(p2.x, p1.y + 28.f),
-                                IM_COL32(60, 60, 80, 255), 1.f
-                            );
-
-
-                            draw->AddText(
-                                ImVec2(p1.x + 10.f, p1.y + 7.f),
-                                IM_COL32(200, 200, 220, 255),
-                                title
-                            );
-                        };
-
-                    // ─── USO ───
-                    DrawGroupBox("AIMBOT", ImVec2(120, 76), ImVec2(306, 200));
-                    DrawGroupBox("keybi", ImVec2(450, 76), ImVec2(290, 200));
-                    DrawGroupBox("Extras", ImVec2(120, 290), ImVec2(600, 180));
-
-                    DrawGroupBox("Esp line", ImVec2(120, 76), ImVec2(306, 200));
-                    DrawGroupBox("Chams", ImVec2(450, 76), ImVec2(290, 200));
-                    DrawGroupBox("colores", ImVec2(120, 290), ImVec2(600, 180));
-
-                    DrawGroupBox("colores del panel", ImVec2(120, 290), ImVec2(600, 180));
-
-                    DrawGroupBox("Settings", ImVec2(120, 76), ImVec2(306, 200));
-                    DrawGroupBox("Config", ImVec2(450, 76), ImVec2(290, 200));
-                    auto BeginGroupBox = [&](const char* title, const char* id, ImVec2 pos, ImVec2 size)
-                        {
-                            DrawGroupBox(title, pos, size);  // dibuja el marco
-
-                            ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0, 0, 0, 0));
-                            ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0, 0, 0, 0));
-                            ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 0.f);
-                            ImGui::SetCursorPos(ImVec2(pos.x + 8, pos.y + 32));
-                            ImGui::BeginChild(id, ImVec2(size.x - 16, size.y - 40), false);
-                        };
-
-                    auto EndGroupBox = [&]()
-                        {
-                            ImGui::EndChild();
-                            ImGui::PopStyleVar();
-                            ImGui::PopStyleColor(2);
-                        };
-
-
-                    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, tab_alpha* style->Alpha);
+                    if (active_tab == 0)
                     {
-
-                        if (active_tab == 0)
+                        ImGui::BeginChild("##c_left", ImVec2(colW, colH), true);
                         {
-                            BeginGroupBox("AIMBOT", "tab1", ImVec2(120, 76), ImVec2(306, 200));
+                            if (ImGui::Button(adbOk ? "Reconnect ADB" : "Connect ADB", ImVec2(-1, 24)))
                             {
-                                ImGui::SetCursorPosX(10);
-
-                                if (ImGui::Checkbox("INICIAR ADB", &adbboton))
-                                {
-
-                                    initOffsets(0);
-                                    std::thread([]() {
-                                        hdPlayerWindow = INJECTESPADB();
-                                        while (EspADB != "The Abd is active!");
-                                        EnabledEsp = true;
-                                        Beep(1500, 400);
-                                        }).detach();
-
-                                }
-                                ImGui::SetCursorPosX(10);
-
-                                ImGui::Checkbox2("AIMBOT RED", &AimbotRotation);
-                                ImGui::SetCursorPosX(10);
-                                ImGui::Checkbox2("SILENT AIM", &SilentHook);
-                                ImGui::Checkbox2("Aim Fov", &ShowFov);
-                                ImGui::Checkbox2("NoRecoil", &NoRecoil);
-                                ImGui::Checkbox2("Pull Player", &PullPlayer);
-                              /*  ImGui::SetCursorPosX(10);
-                                ImGui::Checkbox2("IgnoreKnocked", &IgnoreKnocked);
-                                ImGui::SetCursorPosX(10);
-                                ImGui::Checkbox2("Aim Fov", &ShowFov);
-
-                                ImGui::SetCursorPosX(10);
-                                ImGui::Checkbox2("Fast Reload", &FastReload);
-                                ImGui::SetCursorPosX(10);
-                                ImGui::Checkbox2("Teleport Base", &TeleportBase);*/
-
-
-                            }EndGroupBox();
-
-
-                            BeginGroupBox("Keybind", "tab3", ImVec2(450, 76), ImVec2(290, 200));
-                            {
-
-                                ImGui::SetCursorPosX(10);
-
-                                ImGui::Checkbox2("Up - Player", &UpCheck);
-
-
-                               /* ImGui::Keybind("Up - Player", "", &UpCheckx);*/
-                                ImGui::SetCursorPosX(10);
-                               /* ImGui::Keybind("Pull - Enemy", "", &PullPlayerv2);*/
-                                ImGui::SetCursorPosX(10);
-                                ImGui::Combo("Bones", &SelectedPullBone, PullBoneOptions, IM_ARRAYSIZE(PullBoneOptions), 180);
-
-
+                                adbboton = true;
+                                initOffsets(0);
+                                std::thread([]() {
+                                    hdPlayerWindow = INJECTESPADB();
+                                    while (EspADB != "The Abd is active!");
+                                    EnabledEsp = true;
+                                    
+                                }).detach();
                             }
-                            EndGroupBox();
-
-
-
-                            BeginGroupBox("Extras", "tab2", ImVec2(120, 290), ImVec2(600, 180));
-                            {
-
-
-                                ImGui::SetCursorPosX(10);
-                                ImGui::SliderInt("Fov", &FovAll, 0, 800, "%d");
-                                /* ImGui::SliderFloat("Aim fov", &fov, 0.0f, 1000.0f, "%.0f");*/
-                                ImGui::SetCursorPosX(10);
-                                ImGui::SliderInt("Head Rate", &headRate, 0, 3, "%d ms");
-                                ImGui::SetCursorPosX(10);
-                                ImGui::SliderInt("Chest Rate", &chestRate, 0, 3, "%d ms");
-                               /* ImGui::SetCursorPosX(10);
-                                ImGui::SliderInt("Velocida Silent", &rojo, 0, 1000, "%d ms");
-                                ImGui::SetCursorPosX(10);
-                                ImGui::SliderInt("Smoothness", &g_silentSmooth, 0, 50, "%d ms");*/
-
-                                ImGui::Dummy(ImVec2(0, 8)); // ← espacio al final
-                            }
-                            EndGroupBox();
-
+                            ImGui::Spacing();
+                            ImGui::Checkbox("No Recoil", &NoRecoil);
+                            ImGui::Checkbox("No Reload", &noreloadpro);
+                            ImGui::Checkbox("Cooldown Reduction", &CooldownReduction);
+                            ImGui::Checkbox("Speed Run", &SpeedRunEnabled); InlineKeybindChip("##kb_speed", &SpeedRunBind);
+                            ImGui::Checkbox("TP Wall", &TpWallEnabled); InlineKeybindChip("##kb_tpwall", &TpWallBind);
+                            ImGui::Checkbox("Tela Parada", &TelaParadaEnabled); InlineKeybindChip("##kb_tela", &TelaParadaBind);
+                            ImGui::Separator();
+                            ImGui::Checkbox("Ghost Lag", &GhostLagEnabled); InlineKeybindChip("##kb_ghost", &GhostLagKey);
+                            ImGui::Checkbox("Fake Lag", &FakeLagEnabled); InlineKeybindChip("##kb_fakelag", &FakeLagKey);
+                            ImGui::Checkbox("TeleSpot (Sky TP)", &TeleSpotEnabled); InlineKeybindChip("##kb_telespot", &TeleSpotBind);
                         }
+                        ImGui::EndChild();
 
-                        if (active_tab == 2)
+                        ImGui::SameLine(0, 10);
+
+                        ImGui::BeginChild("##c_right", ImVec2(colW, colH), true);
                         {
-                            BeginGroupBox("Esp line", "tab1", ImVec2(120, 76), ImVec2(306, 200));
-                            {
-
-                                ImGui::SetCursorPosX(10);
-                                ImGui::Checkbox2("ESP LINE v2", &EspLineZ);
-                                ImGui::SetCursorPosX(10);
-                                ImGui::Checkbox2("Esp Box", &ESPBox);
-                                ImGui::SetCursorPosX(10);
-                                ImGui::Checkbox2("Esp Fill Box", &ESPFillBox);
-                                ImGui::SetCursorPosX(10);
-                                ImGui::Checkbox2("Esp Name", &ESPNameZ);
-                                ImGui::SetCursorPosX(10);
-                                ImGui::Checkbox2("Esp Skeleton", &ESPBones);
-                                ImGui::SetCursorPosX(10);
-                                ImGui::Checkbox2("Esp Health", &ESPHealth);
-                                ImGui::SetCursorPosX(10);
-                                ImGui::Checkbox2("Esp HealthMAX", &ESPHealthMAX);
-                                ImGui::SetCursorPosX(10);
-                                ImGui::Checkbox2("Esp Weapon Icon", &EspWeaponsICON);
-                                ImGui::SetCursorPosX(10);
-                                ImGui::Checkbox2("Esp Weapon Text", &EspWeaponsTex);
-                                ImGui::SetCursorPosX(10);
-                                ImGui::Checkbox2("Esp Wukong", &ShowInvis);
-
-                            }EndGroupBox();
-
-                            BeginGroupBox("Chams", "tab3", ImVec2(450, 76), ImVec2(290, 200));
-                            {
-
-                           
-                            
-
-
-
+                            ImGui::TextUnformatted("Speed Run");
+                            ImGui::SetNextItemWidth(-1);
+                            ImGui::SliderFloat("##speed_run", &SpeedRunValue, 1.0f, 4.0f, "%.1fx");
+                            ImGui::Spacing();
+                            ImGui::TextUnformatted("TP Wall Dist");
+                            ImGui::SetNextItemWidth(-1);
+                            ImGui::SliderFloat("##tpwall_dist", &TpWallDistance, 0.5f, 5.0f, "%.1f m");
+                            ImGui::Spacing();
+                            ImGui::TextUnformatted("TeleSpot Height");
+                            ImGui::SetNextItemWidth(-1);
+                            ImGui::SliderFloat("##telespot_h", &TeleSpotHeight, 0.0f, 15.0f, "+%.1f m");
+                            ImGui::TextUnformatted("TeleSpot Mode: Step + Auto-Soltar");
+                            ImGui::Checkbox("TeleSpot WinDivert", &TeleSpotUseNet);
+                            const char* tsStatus = TeleSpotCombo::GetStatus();
+                            if (tsStatus && tsStatus[0]) {
+                                ImGui::TextColored(ImVec4(0.35f, 0.85f, 1.0f, 1.0f), "%s", tsStatus);
                             }
-                            EndGroupBox();
-
-
-                            BeginGroupBox("colores", "tab2", ImVec2(120, 290), ImVec2(600, 180));
-                            {
-
-                                ImGui::ColorEdit4("panel", (float*)&color_edit4, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_AlphaBar);
-                              /*  ImGui::ColorEdit4("Esp Box", (float*)&boxColor, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_AlphaBar);
-                                ImGui::ColorEdit4("EspFillBox", (float*)&fillBoxColor, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_AlphaBar);
-                                ImGui::ColorEdit4("Esp Name", (float*)&namecolor, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_AlphaBar);
-
-                                ImGui::ColorEdit4("Esp Skeleton", (float*)&bonesColor, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_AlphaBar);
-                                ImGui::ColorEdit4("Esp Health", (float*)&healthColor, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_AlphaBar);
-                                ImGui::ColorEdit4("Wukong & Orion", (float*)&invisibleColor, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_AlphaBar);*/
-                                ImGui::Dummy(ImVec2(0, 8));
+                            const char* tsDiag = TeleSpotCombo::GetDiagReport();
+                            if (tsDiag && tsDiag[0]) {
+                                ImGui::TextWrapped("%s", tsDiag);
                             }
-                            EndGroupBox();
-
+                            const char* tsLogPath = TeleSpotCombo::GetLogPath();
+                            if (tsLogPath && tsLogPath[0]) {
+                                ImGui::TextDisabled("TXT Log: %s", tsLogPath);
+                            }
+                            ImGui::Spacing();
+                            ImGui::TextUnformatted("Ghost Delay");
+                            ImGui::SetNextItemWidth(-1);
+                            ImGui::SliderInt("##ghost_delay", &GhostLagDelay, 500, 10000, "%d ms");
+                            ImGui::TextUnformatted("Fake Delay");
+                            ImGui::SetNextItemWidth(-1);
+                            ImGui::SliderInt("##fake_delay", &FakeLagDelay, 200, 5000, "%d ms");
+                            bool isNetErr = false, isNetOn = false;
+                            std::string netSt = NetLagManager::GetStatusSummary(isNetErr, isNetOn);
+                            if (!netSt.empty()) {
+                                ImVec4 col = isNetErr ? ImVec4(0.95f, 0.35f, 0.35f, 1.0f)
+                                           : (isNetOn ? ImVec4(0.3f, 0.9f, 0.4f, 1.0f) : ImVec4(0.75f, 0.8f, 0.85f, 1.0f));
+                                ImGui::TextColored(col, "%s", netSt.c_str());
+                            }
                         }
-                        if (active_tab == 6)
+                        ImGui::EndChild();
+                    }
+                    else if (active_tab == 1)
+                    {
+                        ImGui::BeginChild("##a_left", ImVec2(colW, colH), true);
                         {
-
-                            BeginGroupBox("Settings", "tab1", ImVec2(120, 76), ImVec2(306, 200));
-                            {
-                               /* ImGui::Keybind("Ocultar panel", "", &UpCheckx);
-                                ImGui::Checkbox2("Activar particulas", &aimbotpro1);*/
-                                /*ImGui::Checkbox("Mode Streamer", &aimbotpro1);*/
-                            }
-                            EndGroupBox();
-
-                            BeginGroupBox("Config", "tab3", ImVec2(450, 76), ImVec2(290, 200));
-                            {
-
-
-                            }
-                            EndGroupBox();
-
-                            BeginGroupBox("colores del panel", "tab2", ImVec2(120, 290), ImVec2(600, 180));
-                            {
-
-                                ImGui::ColorEdit4("Color Barra Menu", (float*)&color_edit4, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_AlphaBar);
-                                /*ImGui::ColorEdit4("Color Boton Activado", (float*)&c::black, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_AlphaBar);
-                                ImGui::ColorEdit4("Color Encabezado Arriba", (float*)&c::main_color2, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_AlphaBar);*/
-                                ImGui::Dummy(ImVec2(0, 8)); // ← espacio al final
-                            }
-                            EndGroupBox();
-
-
-
-
+                            ImGui::Checkbox("Silent Aim", &AimbotEnabled); InlineKeybindChip("##kb_silent", &SilentAimBind);
+                            ImGui::Checkbox("Rage Aimbot", &RageAimEnabled); InlineKeybindChip("##kb_rage", &RageAimBind);
+                            ImGui::Checkbox("Memory Aim", &MemoryAimEnabled); InlineKeybindChip("##kb_memaim", &MemoryAimBind);
+                            ImGui::Separator();
+                            ImGui::Checkbox("Draw FOV", &AimbotDrawFov);
+                            ImGui::Checkbox("Prediction", &SilentPrediction);
+                            ImGui::Checkbox("Visible Only", &SilentVisibleOnly);
+                            ImGui::Checkbox("Ignore Knocked", &SilentIgnoreKnocked);
                         }
+                        ImGui::EndChild();
 
-                      
+                        ImGui::SameLine(0, 10);
 
+                        ImGui::BeginChild("##a_right", ImVec2(colW, colH), true);
+                        {
+                            ImGui::TextUnformatted("FOV");
+                            ImGui::SetNextItemWidth(-1);
+                            ImGui::SliderFloat("##aim_fov", &AimbotFov, 20.0f, 400.0f, "%.0f px");
+                            ImGui::Spacing();
+                            ImGui::TextUnformatted("Target Hitbox");
+                            ImGui::SetNextItemWidth(-1);
+                            static const char* aimBones[] = { "Head", "Chest / Spine", "Body / Hip" };
+                            ImGui::Combo("##aim_bone", &SilentHitbox, aimBones, IM_ARRAYSIZE(aimBones));
+                            ImGui::Spacing();
+                            ImGui::TextUnformatted("Memory Smooth");
+                            ImGui::SetNextItemWidth(-1);
+                            ImGui::SliderFloat("##mem_smooth", &MemoryAimSmooth, 1.0f, 15.0f, "%.1f");
+                            ImGui::Spacing();
+                            ImGui::TextUnformatted("Max Aim Distance");
+                            ImGui::SetNextItemWidth(-1);
+                            ImGui::SliderFloat("##aim_dist", &AimMaxDistance, 20.0f, 400.0f, "%.0f m");
+                        }
+                        ImGui::EndChild();
+                    }
+                    else if (active_tab == 2)
+                    {
+                        ImGui::BeginChild("##v_left", ImVec2(colW, colH), true);
+                        {
+                            ImGui::Checkbox("ESP Line", &EspLineZ);
+                            ImGui::Checkbox("ESP Box", &ESPBox);
+                            ImGui::Checkbox("Fill Box", &ESPFillBox);
+                            ImGui::Checkbox("Name", &ESPNameZ);
+                            ImGui::Checkbox("Skeleton", &ESPBones);
+                            ImGui::Checkbox("Health", &ESPHealth);
+                            ImGui::Checkbox("Health MAX", &ESPHealthMAX);
+                            ImGui::Checkbox("Weapon Icon", &EspWeaponsICON);
+                            ImGui::Checkbox("Weapon Text", &EspWeaponsTex);
+                            ImGui::Checkbox("Wukong", &ShowInvis);
+                            ImGui::Checkbox("Show Team", &ShowTeam);
+                            ImGui::Checkbox("iPad View", &IPadViewEnabled);
+                        }
+                        ImGui::EndChild();
 
-                    }ImGui::PopStyleVar();
+                        ImGui::SameLine(0, 10);
 
+                        ImGui::BeginChild("##v_right", ImVec2(colW, colH), true);
+                        {
+                            ImGui::TextUnformatted("Box Style");
+                            ImGui::SetNextItemWidth(-1);
+                            ImGui::Combo("##esp_box_style", &SelectedESPBoxStyle, ESPBoxOptions, IM_ARRAYSIZE(ESPBoxOptions));
 
+                            ImGui::TextUnformatted("iPad View FOV");
+                            ImGui::SetNextItemWidth(-1);
+                            ImGui::SliderFloat("##ipad_fov", &IPadViewFov, -20.0f, 60.0f, "%+.0f");
 
+                            ImGui::TextUnformatted("iPad View Dist");
+                            ImGui::SetNextItemWidth(-1);
+                            ImGui::SliderFloat("##ipad_back", &IPadViewBack, -3.0f, 5.0f, "%+.1f");
 
-                }ImGui::End();
+                            ImGui::TextUnformatted("Max Distance");
+                            ImGui::SetNextItemWidth(-1);
+                            ImGui::SliderInt("##max_dist", &maxDistance, 50, 1000, "%d m");
 
+                            ImGui::TextUnformatted("Line Thickness");
+                            ImGui::SetNextItemWidth(-1);
+                            ImGui::SliderFloat("##line_thick", &lineThicknessBase, 0.5f, 5.0f, "%.1f");
+
+                            ImGui::Separator();
+                            ImGui::ColorEdit4("Box", (float*)&boxColor, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_AlphaBar);
+                            ImGui::ColorEdit4("Fill Box", (float*)&fillBoxColor, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_AlphaBar);
+                            ImGui::ColorEdit4("Name", (float*)&namecolor, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_AlphaBar);
+                            ImGui::ColorEdit4("Skeleton", (float*)&bonesColor, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_AlphaBar);
+                            ImGui::ColorEdit4("Health", (float*)&healthColor, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_AlphaBar);
+                            ImVec4 invVec = ImGui::ColorConvertU32ToFloat4(invisibleColor);
+                            if (ImGui::ColorEdit4("Wukong", (float*)&invVec, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_AlphaBar)) {
+                                invisibleColor = ImGui::ColorConvertFloat4ToU32(invVec);
+                            }
+                        }
+                        ImGui::EndChild();
+                    }
+                    else if (active_tab == 6)
+                    {
+                        ImGui::BeginChild("##s_left", ImVec2(colW, colH), true);
+                        {
+                            ImGui::ColorEdit4("Accent", (float*)&color_edit4, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_AlphaBar);
+                            ImGui::Spacing();
+                            ImGui::TextDisabled("[INS] Toggle Menu");
+                            ImGui::TextDisabled("[DEL] Panic / Exit");
+                        }
+                        ImGui::EndChild();
+
+                        ImGui::SameLine(0, 10);
+
+                        ImGui::BeginChild("##s_right", ImVec2(colW, colH), true);
+                        {
+                            ImGui::TextDisabled("FPS: %.0f", ImGui::GetIO().Framerate);
+                            ImGui::Spacing();
+                            if (ImGui::Button("Close Overlay", ImVec2(-1, 26))) {
+                                EnabledEsp = false;
+                                done = true;
+                                ::PostQuitMessage(0);
+                            }
+                        }
+                        ImGui::EndChild();
+                    }
+                }
+                ImGui::End();
+                ImGui::PopStyleColor(8);
+                ImGui::PopStyleVar(6);
             }
 
            
@@ -904,6 +986,8 @@ int maindll()
     }
 
     // Cleanup
+    SilentAimEngine::Stop();
+    NetLagManager::StopAll();
     ImGui_ImplDX11_Shutdown();
     ImGui_ImplWin32_Shutdown();
     ImGui::DestroyContext();
@@ -1063,10 +1147,12 @@ void CleanupDeviceD3D()
 
 void CreateRenderTarget()
 {
-    ID3D11Texture2D* pBackBuffer;
-    g_pSwapChain->GetBuffer(0, IID_PPV_ARGS(&pBackBuffer));
-    g_pd3dDevice->CreateRenderTargetView(pBackBuffer, NULL, &g_mainRenderTargetView);
-    pBackBuffer->Release();
+    ID3D11Texture2D* pBackBuffer = nullptr;
+    if (SUCCEEDED(g_pSwapChain->GetBuffer(0, IID_PPV_ARGS(&pBackBuffer))) && pBackBuffer)
+    {
+        g_pd3dDevice->CreateRenderTargetView(pBackBuffer, NULL, &g_mainRenderTargetView);
+        pBackBuffer->Release();
+    }
 }
 
 void CleanupRenderTarget()

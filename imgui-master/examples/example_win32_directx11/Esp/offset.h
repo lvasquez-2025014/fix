@@ -57,6 +57,7 @@ uintptr_t OffsQuickSwitch;
 uintptr_t AimSilent1;
 uintptr_t AimSilent2;
 uintptr_t AimSilent3;
+uintptr_t AimSilent4;
 
 
 uintptr_t Head;
@@ -78,13 +79,15 @@ uintptr_t RightElbow;
 uintptr_t RightWrist;
 uintptr_t RightHand;
 
-
+uintptr_t FireInterval;
 uintptr_t LeftCalf;
 uintptr_t LeftFoot;
 
-
+uintptr_t RepeatFireInterval;
 uintptr_t RightCalf;
 uintptr_t RightFoot;
+uintptr_t Weapon_AddFireSpeed;
+uintptr_t PA_FireIntervalScaleBuffECA;
 
 // Inicializar offsets según el juego
 void initOffsets(int game)
@@ -97,10 +100,13 @@ void initOffsets(int game)
         Libunity = 0x0;
         InitBase = 0xA342EFC;
         StaticClass = 0x5C;
-
+        FireInterval = 0x100;
+        Weapon_AddFireSpeed = 0x4A4;
         WukongOrion = 0xB50;
-        WallHackLocation = 0x152570E;
-        NightLocation = 0x2F89FF;
+        RepeatFireInterval = 0x128;
+        PA_FireIntervalScaleBuffECA = 0x1D0;
+        //WallHackLocation = 0x152570E;
+        //NightLocation = 0x2F89FF;
 
         CurrentMatch = 0x50;
         MatchStatus = 0x8c;
@@ -136,12 +142,13 @@ void initOffsets(int game)
         Speed = 0x3BC;
         AmmoOffs = 0x6A4;
         isFiringOffset = 0x58C;
-        BaseProfileInfo = 0x18CC;
+        BaseProfileInfo = 0x1A74;
         HealdShieldEP = 0x10;
         NoReloadOffset = 0xC1;
-        AimSilent1 = 0x9D0;
-        AimSilent2 = 0x38;
-        AimSilent3 = 0x2C;
+        AimSilent1 = 0x58C;
+        AimSilent2 = 0x9D0;
+        AimSilent3 = 0x38;
+        AimSilent4 = 0x2C;
 
         // Offsets de Huesos (Última actualización)
         Head = 0x49C;            // Cabeza

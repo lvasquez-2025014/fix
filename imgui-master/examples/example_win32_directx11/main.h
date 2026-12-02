@@ -10,16 +10,16 @@
 #include <winternl.h>
 #include <TlHelp32.h>
 
-
-#include "Auth/Auth.hpp"
-#include "Auth/xorstr.hpp"
-#include "Esp/Esp_line.h"
-
 #include "imgui.h"
 #include "imgui_impl_win32.h"
 #include "imgui_impl_dx11.h"
 #include "imgui_internal.h"
 #include "imgui_settings.h"
+
+#include "Auth/Auth.hpp"
+#include "Auth/xorstr.hpp"
+#include "Esp/Esp_line.h"
+
 #include <d3d11.h>
 #include <D3DX11tex.h>
 #include <dwmapi.h>
@@ -78,10 +78,11 @@ bool login = true;
 bool registrard = false;
 bool open = true;
 
-bool authenticed = false;
-bool loading = false;
-bool show_login = true;
-static float load_speed = 0.25f; // Velocidad de carga, ajusta como desees (0.25 = ~4s)
+    
+bool authenticed = true;
+bool loading = true;
+bool show_login = false;
+static float load_speed = 10.0f; // Velocidad de carga, ajusta como desees (0.25 = ~4s)
 static float progress1 = 0.0f;
 
 

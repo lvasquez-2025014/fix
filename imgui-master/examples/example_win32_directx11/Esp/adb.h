@@ -106,6 +106,7 @@ bool ForgeKillProcZ(DWORD processID)
 
 static auto lastCleanTime = std::chrono::steady_clock::now();
 std::mutex cacheMutex;  // ProtecciÃ³n para acceso concurrente al cachÃ©
+std::mutex zVmmMtx;     // Serializa Cast / zHookRead / zHookWrite entre hilos del mod
 std::atomic<bool> runningxd2(true);
 
 // Estructura de cachÃ© optimizada
@@ -177,10 +178,12 @@ int __cdecl HookedPGMPhysRead(void* pVM, uintptr_t GCPhys, void* pvBuf, size_t c
 }
 
 int zHookWrite(void* pVM, uintptr_t GCPhys, void* pvBuf, size_t cbRead) {
+    std::lock_guard<std::mutex> lk(zVmmMtx);
     return ogWrite(pVM, GCPhys, pvBuf, cbRead);
 }
 
 int zHookRead(void* pVM, uintptr_t GCPhys, void* pvBuf, size_t cbRead) {
+    std::lock_guard<std::mutex> lk(zVmmMtx);
     return ogPhysRead(pVM, GCPhys, pvBuf, cbRead);
 }
 
@@ -189,11 +192,13 @@ void* CPU(void* pVM, int cpuId) {
 }
 
 int Cast(void* pVCpu, uintptr_t address, uintptr_t* physAddress) {
+    std::lock_guard<std::mutex> lk(zVmmMtx);
     return ogCast(pVCpu, address, physAddress);
 }
 
 void InitializeZ(void* pVM)
 {
+    std::unique_lock<std::shared_mutex> lock(zCacheSharMtx);
     pVMAddr = pVM;
     if (pVM && ogCPU)
         cpuAddr = CPU(pVM, 0);
@@ -202,6 +207,7 @@ void InitializeZ(void* pVM)
 
 // Reset ESP - Seguro y verificado
 bool ConvertZ(uintptr_t address, uintptr_t& phys) {
+    std::unique_lock<std::shared_mutex> lock(zCacheSharMtx);
     auto it = CacheZ.find(address);
     if (it != CacheZ.end()) {
         phys = it->second;
