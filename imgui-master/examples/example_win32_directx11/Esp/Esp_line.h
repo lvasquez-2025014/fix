@@ -116,6 +116,9 @@ static bool ShowTeam = false, ShowInvis = false, ShowWukongOrion = false;
 bool AimbotRotation, AimbotRage, AimbotRage2, AimbotPlayerX, AimPrediction;
 bool SilentHook, SilentHookG, aimbotHEX, alreadyReplaced = false;
 bool AimbotEnabled = false;
+bool AimKillEnabled = false;
+int AimKillBind = 0;
+int AimKillSpeed = 5;
 bool RageAimEnabled = false;
 bool MemoryAimEnabled = false;
 int SilentHitbox = 0;            // 0 = Head, 1 = Chest/Spine, 2 = Body/Hip
@@ -154,7 +157,7 @@ int FakeLagDelay = 2000;
 bool TeleSpotEnabled = false;
 int TeleSpotBind = 0;
 float TeleSpotHeight = 3.0f;
-int TeleSpotMode = 2; // Step + Auto-Soltar
+int TeleSpotMode = 0; // 0 = Step + Auto-Soltar, 1 = Instant + Soltar
 bool TeleSpotUseNet = false;
 bool TeleSpotPinUnfreeze = false;
 
@@ -982,6 +985,7 @@ namespace SilentAimEngine {
     static TargetSnapshot    s_snap;
     static std::atomic<bool> s_running{ false };
     static std::atomic<bool> s_lbuttonFiring{ false };
+    static std::atomic<bool> s_menuOpen{ false };
     static std::thread       s_worker;
 
     static uint64_t NowMs() {
@@ -1053,8 +1057,9 @@ namespace SilentAimEngine {
     }
 
     static void WorkerLoop() {
+        uint64_t lastAutoFireMs = 0;
         while (s_running.load(std::memory_order_relaxed)) {
-            if (!AimbotEnabled || AimSilent1 == 0 || AimSilent2 == 0) {
+            if ((!AimbotEnabled && !AimKillEnabled) || AimSilent2 == 0) {
                 Sleep(2);
                 continue;
             }
@@ -1077,8 +1082,10 @@ namespace SilentAimEngine {
             }
 
             bool isShooting = false;
-            ReadZ(snap.localPlayer + AimSilent1, isShooting);
-            if (!isShooting && !s_lbuttonFiring.load(std::memory_order_relaxed)) {
+            if (AimSilent1 != 0) {
+                ReadZ(snap.localPlayer + AimSilent1, isShooting);
+            }
+            if (!AimKillEnabled && !isShooting && !s_lbuttonFiring.load(std::memory_order_relaxed)) {
                 Sleep(1);
                 continue;
             }
@@ -1114,6 +1121,29 @@ namespace SilentAimEngine {
 
             // Solo escribir en AimSilent2 (0x9D0 = BrutalSilentWeaponInfo); 0x9D4/0x9D8 corrompen otros campos de LocalPlayer
             bool wroteA = PushSlot(snap.localPlayer, AimSilent2, aimPos);
+
+            if (AimKillEnabled && wroteA) {
+                int spd = AimKillSpeed;
+                if (spd < 1) spd = 1;
+                if (spd > 10) spd = 10;
+                uint64_t fireIntervalMs = static_cast<uint64_t>(230 - spd * 18);
+                if (now - lastAutoFireMs >= fireIntervalMs) {
+                    lastAutoFireMs = now;
+                    if (AimSilent1 != 0) {
+                        uint8_t firingFlag = 1;
+                        WriteZ<uint8_t>(snap.localPlayer + AimSilent1, firingFlag);
+                    }
+                    HWND fg = GetForegroundWindow();
+                    if (hdPlayerWindow && IsWindow(hdPlayerWindow) && fg == hdPlayerWindow && !s_menuOpen.load(std::memory_order_relaxed)) {
+                        INPUT inp[2]{};
+                        inp[0].type = INPUT_MOUSE;
+                        inp[0].mi.dwFlags = MOUSEEVENTF_LEFTDOWN;
+                        inp[1].type = INPUT_MOUSE;
+                        inp[1].mi.dwFlags = MOUSEEVENTF_LEFTUP;
+                        SendInput(2, inp, sizeof(INPUT));
+                    }
+                }
+            }
 
             if (wroteA) {
                 SwitchToThread();
@@ -1171,8 +1201,8 @@ namespace TeleSpotCombo {
         uint32_t tobj = 0, matrixValue = 0, matrixListValue = 0, matrixIndicesValue = 0;
         int indexValue = -1;
         if (!ReadZ(transformPtr + 0x8u, tobj) || tobj < 0x10000u) return false;
-        if (!ReadZ(tobj + 0x24u, indexValue) || indexValue < 0) return false;
-        if (!ReadZ(tobj + 0x20u, matrixValue) || matrixValue < 0x10000u) return false;
+        if (!ReadZ(tobj + 0x20u, indexValue) || indexValue < 0) return false;
+        if (!ReadZ(tobj + 0x1Cu, matrixValue) || matrixValue < 0x10000u) return false;
         if (!ReadZ(matrixValue + 0x18u, matrixListValue) || matrixListValue < 0x10000u) return false;
         if (!ReadZ(matrixValue + 0x1Cu, matrixIndicesValue) || matrixIndicesValue < 0x10000u) return false;
 
@@ -1220,6 +1250,8 @@ namespace TeleSpotCombo {
         uint32_t nativeCcDoublePtrs[kMaxScanPtrs]{}; // native PhysX PxController PxExtendedVec3 double[3] (+0x1B8)
         double   nativeCcDoubleYOffs[kMaxScanPtrs]{};
         int      nativeCcDoubleCount = 0;
+        uint32_t playerVecPtrs[kMaxScanPtrs]{}; // Player campos Vector3 verificados (ej. 0x1548)
+        int      playerVecCount = 0;
         uint32_t cctBase = 0;           // PhysicalCCT (dumpv2.cs: localPlayer + 0x188, nunca 0x348!)
         uint32_t blockMovePtr = 0;      // Player.BlockUserMoveControl (0x18D8)
     };
@@ -1620,6 +1652,9 @@ namespace TeleSpotCombo {
             for (uint32_t off : kPlayerVecOffs) {
                 Vector3 v{};
                 if (ReadZ(localPlayer + off, v) && IsValidWorldPos(v) && Vector3::Distance(v, outCurPos) < 3.0f) {
+                    if (out.playerVecCount < kMaxScanPtrs) {
+                        out.playerVecPtrs[out.playerVecCount++] = localPlayer + off;
+                    }
                     if (pvHits < 3) {
                         int n = snprintf(pvBuf + pvLen, sizeof(pvBuf) - pvLen, "%s%X", pvHits ? "," : "", off);
                         if (n > 0 && pvLen + (size_t)n < sizeof(pvBuf)) pvLen += (size_t)n;
@@ -1823,6 +1858,7 @@ namespace TeleSpotCombo {
         for (int i = 0; i < t.shadowCount; ++i)   WriteZ<Vector3>(t.shadowPosPtrs[i], pos);
         for (int i = 0; i < t.netCount; ++i)      WriteZ<Vector3>(t.netPosPtrs[i], pos);
         for (int i = 0; i < t.cctExtraCount; ++i) WriteZ<Vector3>(t.cctExtraPosPtrs[i], pos);
+        for (int i = 0; i < t.playerVecCount; ++i) WriteZ<Vector3>(t.playerVecPtrs[i], pos);
         for (int i = 0; i < t.nativeCcCount; ++i) WriteZ<Vector3>(t.nativeCcPosPtrs[i], pos);
         for (int i = 0; i < t.nativeCcDoubleCount; ++i) {
             struct DoubleVec3 { double x, y, z; } dv{
@@ -1855,9 +1891,9 @@ namespace TeleSpotCombo {
                         t = s_targets;
                     }
                     WriteAllTargets(t, p);
-                    std::this_thread::sleep_for(std::chrono::milliseconds(2));
+                    SwitchToThread();
                 } else {
-                    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+                    std::this_thread::sleep_for(std::chrono::milliseconds(2));
                 }
             }
         });
@@ -1969,8 +2005,31 @@ namespace TeleSpotCombo {
         }
     }
 
+    static void SetTempRunSpeed(uint32_t localPlayer, bool enable) {
+        static bool s_savedRun = false;
+        static float s_origRun = 1.0f;
+        if (SpeedRunEnabled) return; // respetar SpeedRun del usuario
+        if (localPlayer <= 0x10000u) return;
+        uint32_t attr = 0;
+        if (!ReadZ(localPlayer + LocalPlayerAttributes, attr) || attr <= 0x10000u) return;
+        if (enable) {
+            if (!s_savedRun) {
+                float cur = 1.0f;
+                if (ReadZ(attr + 0x210u, cur) && std::isfinite(cur) && cur >= 0.1f && cur <= 5.0f) {
+                    s_origRun = cur;
+                    s_savedRun = true;
+                }
+            }
+            WriteZ<float>(attr + 0x210u, 1.45f);
+        } else if (s_savedRun) {
+            WriteZ<float>(attr + 0x210u, s_origRun);
+            s_savedRun = false;
+        }
+    }
+
     static void FinishToIdle(const char* reason = "done") {
         SetMoveInput(s_lastLocalPlayer, 0.0f, 0.0f, false);
+        SetTempRunSpeed(s_lastLocalPlayer, false);
         const bool hadTpTarget = s_hasTpTarget;
         if (hadTpTarget && s_lastLocalPlayer != 0) {
             uint32_t dummyPtr = 0;
@@ -2134,7 +2193,7 @@ namespace TeleSpotCombo {
                     GhostLagEnabled ? 1 : 0, FakeLagEnabled ? 1 : 0,
                     curPos.x, curPos.y, curPos.z, s_startValidTick,
                     currentGame, currentMatch, staticGameFacade, s_diagTag);
-                if (TeleSpotMode != 2) {
+                if (TeleSpotMode != 0) {
                     if (SetFixedDelta(staticGameFacade, currentGame, currentMatch, 0.00001f, true)) {
                         s_deltaPatched = true;
                     }
@@ -2154,11 +2213,11 @@ namespace TeleSpotCombo {
         }
 
         if (s_state == State::Rising) {
-            if (TeleSpotMode != 2 && SetFixedDelta(staticGameFacade, currentGame, currentMatch, 0.00001f)) {
+            if (TeleSpotMode != 0 && SetFixedDelta(staticGameFacade, currentGame, currentMatch, 0.00001f)) {
                 s_deltaPatched = true;
             }
             ULONGLONG dtMs = now - s_lastStepMs;
-            const float maxY = s_groundY + ((TeleSpotMode == 2) ? TeleSpotHeight : 3.0f);
+            const float maxY = s_groundY + ((TeleSpotMode == 0) ? TeleSpotHeight : 3.0f);
             if (dtMs > 0) {
                 s_lastStepMs = now;
                 s_flyY += 0.12f * ((float)dtMs / 33.0f);
@@ -2184,7 +2243,7 @@ namespace TeleSpotCombo {
         }
 
         if (s_state == State::Floating) {
-            if (TeleSpotMode == 2) {
+            if (TeleSpotMode == 0) {
                 s_writeActive.store(false);
                 return;
             }
@@ -2293,7 +2352,7 @@ namespace TeleSpotCombo {
                 }
 
                 if (IsValidWorldPos(target)) {
-                    const float useH = (TeleSpotMode == 2) ? 0.0f : TeleSpotHeight;
+                    const float useH = (TeleSpotMode == 0) ? 0.0f : TeleSpotHeight;
                     s_tpTarget = { target.x, target.y + useH, target.z };
                     s_hasTpTarget = true;
                     s_arrivedAtTarget = false;
@@ -2304,35 +2363,14 @@ namespace TeleSpotCombo {
                         target.x, target.y, target.z, s_tpTarget.x, s_tpTarget.y, s_tpTarget.z,
                         Vector3::Distance(localPos, s_tpTarget), s_startValidTick);
 
-                    if (TeleSpotMode == 3) {
-                        // Modo 3: Freeze + Instant TP + Auto-Soltar (WinDivert opcional)
+                    if (TeleSpotMode == 1) {
+                        // Modo 1: Instant + Soltar
                         s_stepPos = s_tpTarget;
                         s_netPulseTriggered = true;
                         StartNetPulse(450);
-                        LogFmt("[MODE] InstantTP_Release netDiag=%s", s_netDiag);
-                    } else if (TeleSpotMode == 1) {
-                        // Modo 1: Pin Directo (clava instantaneo en destino hasta pulsar de nuevo)
-                        s_stepPos = s_tpTarget;
-                        s_netPulseTriggered = true;
-                        StartNetPulse(450);
-                        if (SetFixedDelta(staticGameFacade, currentGame, currentMatch, 0.00001f)) {
-                            s_deltaPatched = true;
-                        }
-                        SaveAndPatchFlags(t);
-                        {
-                            std::lock_guard<std::mutex> lk(s_posMutex);
-                            s_targets = t;
-                            s_targetWritePos = s_tpTarget;
-                        }
-                        s_writeActive.store(true);
-                        s_state = State::Pinned;
-                        LogFmt("[MODE] PinDirecto pinUnfreeze=%d netDiag=%s", TeleSpotPinUnfreeze ? 1 : 0, s_netDiag);
-                        LogLiveSnapshot("PIN_ENTER", staticGameFacade, currentGame, currentMatch, localPlayer);
-                    } else if (TeleSpotMode == 0) {
-                        // Modo 0: Step + Pin (pasos con FixedDelta congelado -> queda clavado en destino sin rollback fisico)
-                        LogFmt("[MODE] StepThenPin netDiag=%s", s_netDiag);
+                        LogFmt("[MODE] InstantRelease netDiag=%s", s_netDiag);
                     } else {
-                        // Modo 2: Step + Auto-Soltar (segmentos suaves 0.25m/33ms hasta 2.0m + 250ms settle + UserControlAxis)
+                        // Modo 0: Step + Auto-Soltar (segmentos suaves 0.30m/33ms hasta 3.5m + 120ms settle + UserControlAxis)
                         if (s_deltaPatched) {
                             SetFixedDelta(staticGameFacade, currentGame, currentMatch, s_origFixedDelta, false);
                             s_deltaPatched = false;
@@ -2344,7 +2382,7 @@ namespace TeleSpotCombo {
                         s_lastStepMs = now;
                         s_prevSettleDist = Vector3::Distance(localPos, s_tpTarget);
                         s_stuckCount = 0;
-                        LogFmt("[MODE] StepAutoRelease segSmooth=1 seg=2.0m step=0.25m/33ms fd=%.5f", s_origFixedDelta);
+                        LogFmt("[MODE] StepAutoRelease segSmooth=1 seg=3.5m step=0.30m/33ms fd=%.5f", s_origFixedDelta);
                     }
                 } else {
                     FinishToIdle("noTarget");
@@ -2353,8 +2391,8 @@ namespace TeleSpotCombo {
             }
 
             if (s_hasTpTarget && s_state == State::Teleporting) {
-                if (TeleSpotMode == 3) {
-                    // Instant TP + Soltar: mantener congelado 450ms con WinDivert opcional y luego descongelar 250ms aun clavado
+                if (TeleSpotMode == 1) {
+                    // Instant + Soltar: mantener congelado 450ms y luego descongelar 250ms aun clavado
                     if (now - s_phaseStartMs < 450) {
                         if (SetFixedDelta(staticGameFacade, currentGame, currentMatch, 0.00001f)) {
                             s_deltaPatched = true;
@@ -2372,12 +2410,11 @@ namespace TeleSpotCombo {
                         s_lastStepLogMs = now;
                         LogLiveSnapshot("INSTANT", staticGameFacade, currentGame, currentMatch, localPlayer);
                     }
-                } else if (TeleSpotMode == 2) {
-                    const float kStepDist = 0.25f;
-                    const ULONGLONG kStepIntervalMs = 33;
-                    const float kSegmentMax = 2.0f;
-                    const ULONGLONG kSettleWaitMs = 250;
-                    const ULONGLONG stepTimeoutMs = 30000;
+                } else {
+                    const float kSpeedMps = 6.2f; // velocidad de sprint real para evitar rollback de ventana
+                    const float kSegmentMax = 1.8f;
+                    const ULONGLONG kSettleWaitMs = 150;
+                    const ULONGLONG stepTimeoutMs = 45000;
 
                     if (s_deltaPatched) {
                         SetFixedDelta(staticGameFacade, currentGame, currentMatch, s_origFixedDelta, false);
@@ -2385,6 +2422,7 @@ namespace TeleSpotCombo {
                     }
 
                     if (s_burstPhase == 0) {
+                        SetTempRunSpeed(localPlayer, true);
                         float dx = s_tpTarget.x - s_stepPos.x;
                         float dy = s_tpTarget.y - s_stepPos.y;
                         float dz = s_tpTarget.z - s_stepPos.z;
@@ -2398,12 +2436,15 @@ namespace TeleSpotCombo {
                             float joyY = dirXZ.x * fwd.x + dirXZ.z * fwd.z;
                             SetMoveInput(localPlayer, joyX, joyY, true);
                         }
-                        if (now - s_lastStepMs >= kStepIntervalMs) {
+                        ULONGLONG dtMs = now - s_lastStepMs;
+                        if (dtMs > 0) {
                             s_lastStepMs = now;
-                            if (dist <= kStepDist) {
+                            if (dtMs > 100) dtMs = 100;
+                            float stepDist = kSpeedMps * ((float)dtMs / 1000.0f);
+                            if (dist <= stepDist) {
                                 s_stepPos = s_tpTarget;
                             } else {
-                                float inv = kStepDist / dist;
+                                float inv = stepDist / dist;
                                 s_stepPos = { s_stepPos.x + dx * inv, s_stepPos.y + dy * inv, s_stepPos.z + dz * inv };
                             }
                             float segMoved = Vector3::Distance(s_segStartPos, s_stepPos);
@@ -2414,6 +2455,7 @@ namespace TeleSpotCombo {
                                 s_writeActive.store(false);
                                 RestoreSavedFlags();
                                 SetMoveInput(localPlayer, 0.0f, 0.0f, false);
+                                SetTempRunSpeed(localPlayer, false);
                                 s_burstPhase = 1;
                                 s_burstStartMs = now;
                                 skipWriteThisFrame = true;
@@ -2437,9 +2479,9 @@ namespace TeleSpotCombo {
                                 FinishToIdle("step_done");
                                 return;
                             }
-                            if (dist > s_prevSettleDist - 0.3f) {
+                            if (dist > s_prevSettleDist - 0.05f) {
                                 ++s_stuckCount;
-                                if (s_stuckCount >= 3) {
+                                if (s_stuckCount >= 6) {
                                     LogFmt("[ABORT_STUCK] dist=%.2f prev=%.2f", dist, s_prevSettleDist);
                                     FinishToIdle("stuck");
                                     return;
@@ -2456,104 +2498,6 @@ namespace TeleSpotCombo {
                         }
                     }
                     if (now - s_phaseStartMs >= stepTimeoutMs) {
-                        FinishToIdle("step_timeout");
-                        return;
-                    }
-                } else {
-                    // Modo 0 = Step + Pin (pasos congelados) | Modo 2 = Step + Auto-Soltar (FixedDelta normal, velocidad server-safe)
-                    const bool stayPinned = (TeleSpotMode == 0);
-                    const bool serverSafe = (TeleSpotMode == 2);
-                    const ULONGLONG stepIntervalMs = serverSafe ? 33 : 25;
-                    const float maxStep = stayPinned ? 2.5f : 0.25f;
-                    const ULONGLONG frozenHoldMs = serverSafe ? 0 : 200;
-                    const ULONGLONG totalSettleMs = frozenHoldMs + (serverSafe ? 150 : 250);
-                    const ULONGLONG stepTimeoutMs = 30000;
-
-                    float dx = s_tpTarget.x - s_stepPos.x;
-                    float dy = s_tpTarget.y - s_stepPos.y;
-                    float dz = s_tpTarget.z - s_stepPos.z;
-                    float dist = sqrtf(dx * dx + dy * dy + dz * dz);
-
-                    if (!serverSafe && dist <= 15.0f && !s_netPulseTriggered) {
-                        s_netPulseTriggered = true;
-                        StartNetPulse(450);
-                    }
-
-                    if (!s_arrivedAtTarget && dist > 0.25f) {
-                        if (serverSafe) {
-                            if (s_deltaPatched) {
-                                SetFixedDelta(staticGameFacade, currentGame, currentMatch, s_origFixedDelta, false);
-                                s_deltaPatched = false;
-                            }
-                        } else if (SetFixedDelta(staticGameFacade, currentGame, currentMatch, 0.00001f)) {
-                            s_deltaPatched = true;
-                        }
-                        if (now - s_lastStepMs >= stepIntervalMs) {
-                            s_lastStepMs = now;
-                            if (dist <= maxStep) {
-                                s_stepPos = s_tpTarget;
-                                s_arrivedAtTarget = true;
-                                s_phaseStartMs = now;
-                                LogLiveSnapshot("ARRIVED", staticGameFacade, currentGame, currentMatch, localPlayer);
-                            } else {
-                                float inv = maxStep / dist;
-                                s_stepPos.x += dx * inv;
-                                s_stepPos.y += dy * inv;
-                                s_stepPos.z += dz * inv;
-                            }
-                            Vector3 curNow{};
-                            uint32_t dPtr = 0;
-                            float realDist = -1.0f;
-                            if (GetLocalMatrixPtr(localPlayer, dPtr, curNow)) {
-                                realDist = Vector3::Distance(curNow, s_tpTarget);
-                            }
-                            snprintf(s_diagReport, sizeof(s_diagReport), "Step [%s%s] real=%.1fm step=%.1fm", s_diagTag, s_fdDiag, realDist, dist);
-                            s_lastReportUntilMs = now + 12000;
-                            if (now - s_lastStepLogMs >= 150) {
-                                s_lastStepLogMs = now;
-                                LogLiveSnapshot("STEP", staticGameFacade, currentGame, currentMatch, localPlayer);
-                            }
-                        }
-                    } else {
-                        if (!s_arrivedAtTarget) {
-                            s_stepPos = s_tpTarget;
-                            s_arrivedAtTarget = true;
-                            s_phaseStartMs = now;
-                            LogLiveSnapshot("ARRIVED", staticGameFacade, currentGame, currentMatch, localPlayer);
-                        }
-                        if (stayPinned) {
-                            WriteTargets t{};
-                            Vector3 curPos{};
-                            if (ResolveTargets(localPlayer, curPos, t)) {
-                                SaveAndPatchFlags(t);
-                                {
-                                    std::lock_guard<std::mutex> lk(s_posMutex);
-                                    s_targets = t;
-                                    s_targetWritePos = s_tpTarget;
-                                }
-                                s_writeActive.store(true);
-                            }
-                            s_state = State::Pinned;
-                            LogFmt("[MODE] StepArrived_Pinned pinUnfreeze=%d", TeleSpotPinUnfreeze ? 1 : 0);
-                            LogLiveSnapshot("PIN_ENTER", staticGameFacade, currentGame, currentMatch, localPlayer);
-                            return;
-                        }
-                        ULONGLONG elapsed = now - s_phaseStartMs;
-                        if (elapsed < frozenHoldMs) {
-                            if (SetFixedDelta(staticGameFacade, currentGame, currentMatch, 0.00001f)) {
-                                s_deltaPatched = true;
-                            }
-                        } else if (elapsed < totalSettleMs) {
-                            if (s_deltaPatched) {
-                                SetFixedDelta(staticGameFacade, currentGame, currentMatch, s_origFixedDelta, false);
-                                s_deltaPatched = false;
-                            }
-                        } else {
-                            FinishToIdle("step_done");
-                            return;
-                        }
-                    }
-                    if (!s_arrivedAtTarget && (now - s_phaseStartMs >= stepTimeoutMs)) {
                         FinishToIdle("step_timeout");
                         return;
                     }
@@ -2918,8 +2862,8 @@ void ESP_line()
 
     // (Desactivado: escribir en LocalPlayerAttributes + 0x278/0x27C al activar Silent Aim podia cerrar el juego; SilentAimV2 no lo usa)
 
-    // Silent Aim de alta precision: seleccion de objetivo en ESP + envio a SilentAimEngine (hilo sub-ms)
-    if (AimbotEnabled && localPlayer != 0) {
+    // Silent Aim / AimKill externo: seleccion de objetivo en ESP + envio a SilentAimEngine (hilo sub-ms)
+    if ((AimbotEnabled || AimKillEnabled) && localPlayer != 0) {
         SilentAimEngine::Start();
         SilentAimEngine::s_lbuttonFiring.store(!ImGui::GetIO().WantCaptureMouse && ((GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0), std::memory_order_relaxed);
         static uint32_t lockedEntity = 0;
@@ -2974,16 +2918,19 @@ void ESP_line()
                 targetWorld.y += 0.015f;
             }
 
-            ImVec2 aim2D = WorldToScreenImVec2(viewMatrix, targetWorld, width, height);
-            if (aim2D.x < 1.0f || aim2D.y < 1.0f || aim2D.x >= (float)width || aim2D.y >= (float)height) continue;
+            float score = playerDistance;
+            if (!AimKillEnabled) {
+                ImVec2 aim2D = WorldToScreenImVec2(viewMatrix, targetWorld, width, height);
+                if (aim2D.x < 1.0f || aim2D.y < 1.0f || aim2D.x >= (float)width || aim2D.y >= (float)height) continue;
 
-            float dx = aim2D.x - screenCenter.x;
-            float dy = aim2D.y - screenCenter.y;
-            float screenDist = sqrtf(dx * dx + dy * dy);
-            float maxAllowedFov = (entity == lockedEntity) ? (AimbotFov * 1.15f) : AimbotFov;
-            if (screenDist > maxAllowedFov) continue;
+                float dx = aim2D.x - screenCenter.x;
+                float dy = aim2D.y - screenCenter.y;
+                float screenDist = sqrtf(dx * dx + dy * dy);
+                float maxAllowedFov = (entity == lockedEntity) ? (AimbotFov * 1.15f) : AimbotFov;
+                if (screenDist > maxAllowedFov) continue;
 
-            float score = screenDist + playerDistance * 0.04f;
+                score = screenDist + playerDistance * 0.04f;
+            }
             if (entity == lockedEntity) score *= 0.75f;
             if (score < bestScore) {
                 bestScore = score;

@@ -336,10 +336,10 @@ bool GetPosition(uint32_t transform, Vector3& pos)
     if (!ReadZ(transform + 0x8, transformObjValue)) return false;
 
     uint32_t indexValue;
-    if (!ReadZ(transformObjValue + 0x24, indexValue)) return false;
+    if (!ReadZ(transformObjValue + 0x20, indexValue)) return false;
 
     uint32_t matrixValue;
-    if (!ReadZ(transformObjValue + 0x20, matrixValue)) return false;
+    if (!ReadZ(transformObjValue + 0x1C, matrixValue)) return false;
 
     uint32_t matrixListValue;
     if (!ReadZ(matrixValue + 0x18, matrixListValue)) return false;

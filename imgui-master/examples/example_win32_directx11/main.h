@@ -1,4 +1,4 @@
-﻿#ifndef NOMINMAX
+#ifndef NOMINMAX
 #define NOMINMAX
 #endif
 #define WIN32_LEAN_AND_MEAN
@@ -79,9 +79,9 @@ bool registrard = false;
 bool open = true;
 
     
-bool authenticed = true;
-bool loading = true;
-bool show_login = false;
+bool authenticed = false;
+bool loading = false;
+bool show_login = true;
 static float load_speed = 10.0f; // Velocidad de carga, ajusta como desees (0.25 = ~4s)
 static float progress1 = 0.0f;
 

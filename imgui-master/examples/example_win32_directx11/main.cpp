@@ -1,5 +1,6 @@
 
 #include "main.h"
+#include "AuthClient.hpp"
 
 
 //using namespace KeyAuth;
@@ -83,7 +84,7 @@ static bool g_anyKeybindCapturing = false;
 
 static void ClearKeyFromOtherBinds(int key, int* currentPtr)
 {
-    int* allBinds[] = { &TpWallBind, &SilentAimBind, &RageAimBind, &MemoryAimBind, &SpeedRunBind, &TelaParadaBind, &GhostLagKey, &FakeLagKey };
+    int* allBinds[] = { &TpWallBind, &SilentAimBind, &AimKillBind, &RageAimBind, &MemoryAimBind, &SpeedRunBind, &TelaParadaBind, &GhostLagKey, &FakeLagKey };
     for (int* ptr : allBinds) {
         if (ptr != currentPtr && *ptr == key) {
             *ptr = 0;
@@ -165,6 +166,7 @@ static void HandleHotkeyToggles()
     struct BindEntry { int* key; bool* state; bool wasDown; };
     static BindEntry entries[] = {
         { &SilentAimBind,  &AimbotEnabled,       false },
+        { &AimKillBind,    &AimKillEnabled,      false },
         { &RageAimBind,    &RageAimEnabled,      false },
         { &MemoryAimBind,  &MemoryAimEnabled,    false },
         { &SpeedRunBind,   &SpeedRunEnabled,     false },
@@ -574,6 +576,7 @@ int maindll()
         ImGui_ImplWin32_NewFrame();
         ImGui::NewFrame();
 
+        SilentAimEngine::s_menuOpen.store(Main_Window, std::memory_order_relaxed);
         if (EnabledEsp)
         {
             SafeRunESP();
@@ -600,37 +603,60 @@ int maindll()
                         ImGui::SetCursorPos(ImVec2(250, 150));
                         ImGui::BeginChild("ta1", ImVec2(420, 300), false);
                         {
-                           
-                            ImGui::InputText("usuario", datos.Username, sizeof(datos.Username));
-                            ImGui::InputText("password", datos.Password, sizeof(datos.Password));
+                            static std::atomic<bool> s_authBusy{ false };
+                            static std::atomic<int> s_authResult{ 0 };
+                            static std::mutex s_authMtx;
+                            static std::string s_authStatus;
+
+                            int resNow = s_authResult.exchange(0, std::memory_order_acq_rel);
+                            if (resNow == 1) {
+                                loading = true;
+                                progress1 = 0.0f;
+                            }
+
+                            ImGui::InputText("usuario / licencia", datos.Username, sizeof(datos.Username));
+                            ImGui::InputText("password", datos.Password, sizeof(datos.Password), ImGuiInputTextFlags_Password);
                             ImGui::SetCursorPos(ImVec2(60, 70));
-                            if(ImGui::Button("Login", ImVec2(150, 30)))
+                            bool busy = s_authBusy.load(std::memory_order_relaxed);
+                            if (ImGui::Button(busy ? "Verificando..." : "Login", ImVec2(150, 30)) && !busy)
                             {
-                               
-                             
-                               /* if (!KeyAuthApp.login(datos.Username, datos.Password))
+                                s_authBusy.store(true, std::memory_order_relaxed);
                                 {
-
-                                    MessageBoxA(NULL, "error", NULL, NULL);
+                                    std::lock_guard<std::mutex> lk(s_authMtx);
+                                    s_authStatus = "Conectando con servidor...";
                                 }
-                                else {*/
-                                    loading = true;
-                                    progress1 = 0.0f;
-
-
-                              
-                                  
-
-                                
-                               
-                               
+                                std::string u = datos.Username;
+                                std::string p = datos.Password;
+                                std::thread([u, p]() {
+                                    std::string msg;
+                                    bool ok = AuthClient::Authenticate(u, p, msg);
+                                    {
+                                        std::lock_guard<std::mutex> lk(s_authMtx);
+                                        s_authStatus = msg;
+                                    }
+                                    s_authResult.store(ok ? 1 : -1, std::memory_order_release);
+                                    s_authBusy.store(false, std::memory_order_release);
+                                }).detach();
                             }
 
                             ImGui::SetCursorPos(ImVec2(60, 105));
-                            if (ImGui::Button("Registrate", ImVec2(150, 30)))
+                            if (ImGui::Button("Registrate", ImVec2(150, 30)) && !busy)
                             {
                                 registrard = true;
                                 login = false;
+                                std::lock_guard<std::mutex> lk(s_authMtx);
+                                s_authStatus.clear();
+                            }
+
+                            {
+                                std::lock_guard<std::mutex> lk(s_authMtx);
+                                if (!s_authStatus.empty()) {
+                                    ImGui::SetCursorPos(ImVec2(20, 145));
+                                    ImVec4 col = (s_authStatus == "Acceso concedido")
+                                        ? ImVec4(0.25f, 0.85f, 0.45f, 1.0f)
+                                        : (busy ? ImVec4(0.85f, 0.85f, 0.35f, 1.0f) : ImVec4(0.95f, 0.35f, 0.35f, 1.0f));
+                                    ImGui::TextColored(col, "%s", s_authStatus.c_str());
+                                }
                             }
 
                         }ImGui::EndChild();
@@ -649,29 +675,62 @@ int maindll()
                         ImGui::SetCursorPos(ImVec2(250, 150));
                         ImGui::BeginChild("ta1", ImVec2(420, 300), false);
                         {
-                           
+                            static std::atomic<bool> s_regBusy{ false };
+                            static std::atomic<int> s_regResult{ 0 };
+                            static std::mutex s_regMtx;
+                            static std::string s_regStatus;
+
+                            int regNow = s_regResult.exchange(0, std::memory_order_acq_rel);
+                            if (regNow == 1) {
+                                registrard = false;
+                                login = true;
+                            }
+
                             ImGui::InputText("usuario", datos.Username, sizeof(datos.Username));
-                            ImGui::InputText("password", datos.Password, sizeof(datos.Password));
+                            ImGui::InputText("password", datos.Password, sizeof(datos.Password), ImGuiInputTextFlags_Password);
                             ImGui::InputText("licencia", datos.Key, sizeof(datos.Key));
 
                             ImGui::SetCursorPos(ImVec2(60, 90));
-                            if (ImGui::Button("Registrar", ImVec2(150, 30)))
+                            bool rBusy = s_regBusy.load(std::memory_order_relaxed);
+                            if (ImGui::Button(rBusy ? "Registrando..." : "Registrar", ImVec2(150, 30)) && !rBusy)
                             {
-
-                                /*if (!KeyAuthApp.regstr(datos.Username, datos.Password,datos.Key))
+                                s_regBusy.store(true, std::memory_order_relaxed);
                                 {
-
-                                    MessageBoxA(NULL, "error", NULL, NULL);
+                                    std::lock_guard<std::mutex> lk(s_regMtx);
+                                    s_regStatus = "Registrando...";
                                 }
-                                else {*/
-
-                                    registrard = false;
-                                    login = true;
-
-                                
-                               
+                                std::string u = datos.Username;
+                                std::string p = datos.Password;
+                                std::string k = datos.Key;
+                                std::thread([u, p, k]() {
+                                    std::string msg;
+                                    bool ok = AuthClient::Register(u, p, k, msg);
+                                    {
+                                        std::lock_guard<std::mutex> lk(s_regMtx);
+                                        s_regStatus = msg;
+                                    }
+                                    s_regResult.store(ok ? 1 : -1, std::memory_order_release);
+                                    s_regBusy.store(false, std::memory_order_release);
+                                }).detach();
                             }
 
+                            ImGui::SetCursorPos(ImVec2(60, 125));
+                            if (ImGui::Button("Volver", ImVec2(150, 26)) && !rBusy)
+                            {
+                                registrard = false;
+                                login = true;
+                            }
+
+                            {
+                                std::lock_guard<std::mutex> lk(s_regMtx);
+                                if (!s_regStatus.empty()) {
+                                    ImGui::SetCursorPos(ImVec2(20, 160));
+                                    ImVec4 col = (s_regStatus == "Registro exitoso")
+                                        ? ImVec4(0.25f, 0.85f, 0.45f, 1.0f)
+                                        : (rBusy ? ImVec4(0.85f, 0.85f, 0.35f, 1.0f) : ImVec4(0.95f, 0.35f, 0.35f, 1.0f));
+                                    ImGui::TextColored(col, "%s", s_regStatus.c_str());
+                                }
+                            }
                           
                         }ImGui::EndChild();
                         ImGui::PopStyleColor();
@@ -747,7 +806,7 @@ int maindll()
                         ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(1, 1, 1, 0.07f));
                         ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(1, 1, 1, 0.12f));
                         ImGui::PushStyleColor(ImGuiCol_Text, sel ? ImVec4(0.95f, 0.95f, 0.98f, 1.0f) : ImVec4(0.55f, 0.57f, 0.63f, 1.0f));
-                        if (ImGui::Button(tabLabels[i], ImVec2(62, 22))) {
+                        if (ImGui::Button(tabLabels[i], ImVec2(60, 22))) {
                             page = tabPages[i];
                             active_tab = page;
                         }
@@ -810,7 +869,11 @@ int maindll()
                             ImGui::TextUnformatted("TeleSpot Height");
                             ImGui::SetNextItemWidth(-1);
                             ImGui::SliderFloat("##telespot_h", &TeleSpotHeight, 0.0f, 15.0f, "+%.1f m");
-                            ImGui::TextUnformatted("TeleSpot Mode: Step + Auto-Soltar");
+                            ImGui::TextUnformatted("TeleSpot Mode");
+                            ImGui::SetNextItemWidth(-1);
+                            if (TeleSpotMode < 0 || TeleSpotMode > 1) TeleSpotMode = 0;
+                            const char* tsModes[] = { "Step + Auto-Soltar", "Instant + Soltar" };
+                            ImGui::Combo("##telespot_mode", &TeleSpotMode, tsModes, 2);
                             ImGui::Checkbox("TeleSpot WinDivert", &TeleSpotUseNet);
                             const char* tsStatus = TeleSpotCombo::GetStatus();
                             if (tsStatus && tsStatus[0]) {
@@ -846,6 +909,7 @@ int maindll()
                         ImGui::BeginChild("##a_left", ImVec2(colW, colH), true);
                         {
                             ImGui::Checkbox("Silent Aim", &AimbotEnabled); InlineKeybindChip("##kb_silent", &SilentAimBind);
+                            ImGui::Checkbox("AimKill (360)", &AimKillEnabled); InlineKeybindChip("##kb_aimkill", &AimKillBind);
                             ImGui::Checkbox("Rage Aimbot", &RageAimEnabled); InlineKeybindChip("##kb_rage", &RageAimBind);
                             ImGui::Checkbox("Memory Aim", &MemoryAimEnabled); InlineKeybindChip("##kb_memaim", &MemoryAimBind);
                             ImGui::Separator();
@@ -876,6 +940,10 @@ int maindll()
                             ImGui::TextUnformatted("Max Aim Distance");
                             ImGui::SetNextItemWidth(-1);
                             ImGui::SliderFloat("##aim_dist", &AimMaxDistance, 20.0f, 400.0f, "%.0f m");
+                            ImGui::Spacing();
+                            ImGui::TextUnformatted("AimKill Speed");
+                            ImGui::SetNextItemWidth(-1);
+                            ImGui::SliderInt("##aimkill_speed", &AimKillSpeed, 1, 10, "%d");
                         }
                         ImGui::EndChild();
                     }

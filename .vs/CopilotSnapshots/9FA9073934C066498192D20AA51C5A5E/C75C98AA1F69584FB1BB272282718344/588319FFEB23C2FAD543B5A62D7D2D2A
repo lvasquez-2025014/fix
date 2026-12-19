@@ -1,0 +1,2832 @@
+﻿#include "vector.h"
+#include "adb.h"
+
+#include <array>
+#include <imgui_internal.h>
+
+
+double getCurrentTime() {
+    auto now = std::chrono::high_resolution_clock::now().time_since_epoch();
+    return std::chrono::duration_cast<std::chrono::milliseconds>(now).count() / 1000.0;
+}
+
+namespace font {
+    inline ImFont* fuentezada = nullptr;
+    inline ImFont* oñod = nullptr;
+
+}
+
+inline ImFont* medium_font[30];
+char defaultName[255] = "";
+inline ImColor lineaverdexdddd(0, 255, 0);
+
+ImVec4 hongoColor(0.0f, 0.0f, 1.0f, 1.0f);
+ImVec4 fillBoxColor = ImVec4(0.0f, 0.0f, 1.0f, 1.0f);
+ImVec4 namecolor(1.0f, 0.823f, 0.0f, 1.0f);
+ImVec4 lineColorEnemy(1.0f, 1.0f, 1.0f, 1.0f);
+ImVec4 lineColor = ImVec4(1.0f, 1.0f, 1.0f, 1.0f);
+ImU32 invisibleColor = IM_COL32(160, 32, 240, 200);
+ImVec4 BoxColor = ImVec4(1.0f, 1.0f, 1.0f, 1.0f);
+ImVec4 healthColor = ImVec4(1.0f, 1.0f, 1.0f, 1.0f);
+ImVec4 WeaponsColor = ImVec4(1.0f, 1.0f, 1.0f, 1.0f);
+ImVec4 Weaponstext = ImVec4(1.0f, 1.0f, 1.0f, 1.0f);
+ImVec4 bonesColor = ImVec4(255, 182, 193, 255);
+ImVec4 bonesColorCIRCULOS = ImVec4(0, 128, 255, 255);
+ImVec4 fovColor = ImVec4(1.0f, 1.0f, 1.0f, 1.0f);
+ImVec4 crosshairColor = ImVec4(0.0f, 0.0f, 1.0f, 1.0f);
+ImVec4 userColorAmarillo = ImVec4(1.0f, 1.0f, 1.0f, 1.0f);
+inline ImVec4 ColorFov = ImColor(255, 255, 255);
+ImVec4 boxColor(1.0f, 1.0f, 1.0f, 1.0f);
+ImVec4 lineColorTeam(0.0f, 1.0f, 0.0f, 1.0f);
+
+const char* cheat_name = " ";
+std::string EspADB = "/ostorga";
+int g_windowWidth = GetSystemMetrics(SM_CXSCREEN);
+int g_windowHeight = GetSystemMetrics(SM_CYSCREEN);
+HWND hdPlayerWindow;
+static auto clickStartTime = std::chrono::steady_clock::time_point();
+bool PullPlayer = false;
+
+inline namespace Main {
+    bool EspMode;
+    bool EnabledEsp = false;
+}
+
+int RadioMagnet = 200.0f;
+std::chrono::steady_clock::time_point lastFireTime;
+const int fireCooldownMs360 = 100; // Ajusta este valor según necesites
+float PullDis = 300.0f; // Distancia máxima para pull
+float PullFov = 300.0f; // FOV para el pull
+float pullTime = 0.0f;
+float suavidad360 = 2.0f; // Factor de suavidad
+
+int VidaType = 0;
+const char* items5[] = { "Right", "Left", "Below" };
+
+inline namespace Combox {
+    static int bypass_combo = 1;
+    const char* bypass_list[] = { "Normal", "Max", "x86" };
+}
+
+int TpSelection = 0;
+const char* listTp[] = { "Neck", "Head", "Chest" };
+
+int SelectedPullBone = 0;
+const char* PullBoneOptions[] = { "Head", "Neck" ,"Root" };
+
+bool EnemyPullEnabledHead = false;
+bool PuntoESP = false;
+bool caidarapida = false;
+bool enemyTeleport = false;
+float enemydistancechupa = 0.0f;
+float enemyplayerdistance = 5.0f;
+float enemysidechupa = 0.0f;
+bool ESPinfoZada = false;
+bool ESPinfoZada2 = false;
+bool ScopeOffset = false;
+bool ESPFillBox = false;
+bool ESPHongo = false;
+
+static float screenPullRangesilent = 140.0f;
+static float PullHeightOffset = -0.05f;
+static float screenPullRange = 220.0f;
+static float minDistanceToSkip = 0.5f;
+static float smoothFactorFull = 0.15f;
+static float fire_interval_value = 0.3f;
+
+struct PlayerData {
+    uint32_t entity;
+    std::string name;
+    float distance;
+};
+std::vector<PlayerData> detectedPlayers;
+
+
+bool EspEnabled = false;
+bool EspBox = false, ESPBones = false, EspLineZ = false, ESPNameZ = false;
+bool ShowFov = false, Shadow = false, rainbowMode = false, rgbMode = false;
+static bool ShowTeam = false, ShowInvis = true, ShowWukongOrion = true;
+
+bool AimbotRotation, AimbotRage, AimbotRage2, AimbotPlayerX, AimPrediction;
+bool SilentHook, SilentHookG, aimbotHEX, alreadyReplaced = false;
+bool NoRecoil = false, InstantFire = false, quickswitch = false, bugmira = false;
+bool noreloadpro = false, MedkitHack = false, DamageFake = false, DamageFake2 = false, BugCamara = false, QuickSniper = false;
+bool InfiniteBullents = false, MedikitFast = false, VisionHack = false;
+
+bool PlayerZ = false, TpBaseCheck = false, UnderPlayerrr = false, FastFall = false;
+bool TeleportBase = false, bTeleportEnabled = false, TpEnemyCheck = false;
+bool NightMode = false, WallHackOffset = false;
+bool TeleKCheck = false, TeleportMarkk = false, IgnoreAlture = true;
+bool FlyWall = false, Rapidfall = false, isFrozen = false;
+bool ESPinfo = true, ESPBox = false, ESPCercania = false, glowMode = true;
+bool Bugmira = false, IsTeam = false, ESPID = false, ESPDisctanc = false;
+bool mirabonita = false;
+bool EspWeaponsICON = false, EspWeaponsTex = false, EspText = false;
+bool UpCheck = false;
+bool ESPHealth = false;
+bool ESPHealthMAX = false;
+bool isVisible = false, isDead = false, isKnocked = false, isCurrentlyFiring = false;
+bool isFiring = false, QuickSwitchActive = false, BugCamaraActive = false;
+///////
+bool  AimSafeOn = false;
+float AimSafeFov = 80.0f;
+float AimSafeSmooth = 5.0f;
+float AimSafeMaxDist = 150.0f;
+bool  AimSafeVisibleOnly = true;
+static int aimbot_combo;
+const char* aimbot_list[] = { "Head", "Neck", "Leggit" };
+
+static int rotation_combo;
+const char* rotation_list[] = { "Head", "Neck", "Chest" };
+
+static int silent_combo;
+const char* silent_list[] = { "Normal", "360", "Fov Ultra" };
+
+int SelectedESPBoxStyle = 1;
+const char* ESPBoxOptions[4] = { "None", "Normal", "Filled", "Corners" };
+
+int SelectedTeleport = 0;
+bool SpringHack = false;
+
+
+float lineThicknessBase = 0.8f;
+float NightIntensity = 0.7f;
+static float velocidadcaida = 0.2f;
+static float valueFire = 0.75f;
+static float valuexde = 10.0f;
+static float velocidadmedikit = 0.75f;
+
+int maxDistance = 500;
+int FovAll = 150;
+int DistanceAll = 500;
+int VisionSlider = 30;
+int SecondsLag = 1;
+int InfinitySliders = 555;
+int TpDistance = 180;
+
+
+int FovRage = 180;
+int DistanceRage = 150;
+int delayToHeadMs = 200;
+int DelayHead = 300;
+
+
+int FovRotation = 360;
+int DistanceRotation = 150;
+int FovHook = 360;
+int DistanceHook = 150;
+
+
+int EnemyDistance = 0;
+int EnemyDistanceX = 8;
+int EnemySide = 0;
+int UpX = 5;
+
+
+#ifndef BOOL3_H
+#define BOOL3_H
+
+enum class Bool3 {
+    True,
+    False,
+    Unknown
+};
+
+#endif
+
+// ClipGuard para manejar el recorte en ImGui
+struct ClipGuard {
+    ImDrawList* a; ImDrawList* b;
+    ClipGuard(ImDrawList* a_, ImDrawList* b_, ImVec2 mn, ImVec2 mx) : a(a_), b(b_) {
+        if (a) a->PushClipRect(mn, mx, true);
+        if (b) b->PushClipRect(mn, mx, true);
+    }
+    ~ClipGuard() {
+        if (b) b->PopClipRect();
+        if (a) a->PopClipRect();
+    }
+};
+
+// Dibuja un polígono con efecto de resplandor (glow) alrededor
+static inline void PolyGlow(ImDrawList* dl, const ImVec2* pts, int count, ImU32 color, float strength = 6.0f, int layers = 6) {
+    if (!dl || !pts || count <= 1 || layers <= 0 || strength <= 0.0f) return;
+    for (int i = 1; i <= layers; ++i) {
+        float t = (float)i / (float)layers;
+        int a = (int)(255.0f * (0.10f * (1.0f - t)));
+        ImU32 c = (color & 0x00FFFFFFu) | ((ImU32)a << 24);
+        dl->AddPolyline(pts, count, c, ImDrawFlags_Closed, 1.0f + t * (strength * 0.15f));
+    }
+}
+
+// Dibuja un rectángulo con efecto de resplandor (glow) alrededor
+static inline void DrawGlowRect(ImDrawList* dl, ImVec2 a, ImVec2 b, ImU32 color, float strength = 12.0f, int layers = 8, float rounding = 0.0f)
+{
+    if (!dl) return;
+    if (!(std::isfinite(a.x) && std::isfinite(a.y) && std::isfinite(b.x) && std::isfinite(b.y))) return;
+    if (a.x >= b.x || a.y >= b.y || strength <= 0.0f || layers <= 0) return;
+
+    // preserva el alpha de 'color'
+    const int base_a = (int)((color >> IM_COL32_A_SHIFT) & 0xFF);
+
+    for (int i = 1; i <= layers; ++i) {
+        const float t = (float)i / (float)layers;
+        const float inflate = t * strength;
+        // desvanecido y respetar alpha base
+        int alpha = (int)(base_a * (0.10f * (1.0f - t)));
+        ImU32 c = (color & 0x00FFFFFFu) | ((ImU32)alpha << IM_COL32_A_SHIFT);
+
+        // grosor 1.0f, flags modernos (no usar corner-flags legacy)
+        dl->AddRect(ImVec2(a.x - inflate, a.y - inflate),
+            ImVec2(b.x + inflate, b.y + inflate),
+            c,
+            rounding,                 // puedes hacer rounding + inflate*0.3f si quieres que crezca
+            ImDrawFlags_None,
+            1.0f);
+    }
+}
+
+// Font ESPWeapon
+namespace font
+{
+    inline ImFont* WeaponsIco = nullptr;
+}
+
+
+
+
+// Leer cadena wide (UTF-16) desde memoria del juego
+std::wstring ReadWideString(uintptr_t nameAddr, size_t maxLength = 64) {
+    std::wstring result;
+
+    for (size_t i = 0; i < maxLength; i++) {
+        uint16_t wchar_value = 0;
+        if (!ReadZ(nameAddr + 0xC + (i * 2), wchar_value)) {
+            break;
+        }
+        if (wchar_value == 0x0000) {
+            break;
+        }
+
+        result += static_cast<wchar_t>(wchar_value);
+    }
+
+    return result;
+}
+
+// Convertir UTF-16 (std::wstring) a UTF-8 (std::string)
+std::string ConvertUTF16ToUTF8(const std::wstring& wstr) {
+    if (wstr.empty()) return "";
+
+    int size_needed = WideCharToMultiByte(CP_UTF8, 0, wstr.c_str(), -1, nullptr, 0, nullptr, nullptr);
+    if (size_needed <= 0) return "[InvalidName]";
+
+    std::string utf8Str(size_needed - 1, 0);
+    if (!WideCharToMultiByte(CP_UTF8, 0, wstr.c_str(), -1, &utf8Str[0], size_needed, nullptr, nullptr)) {
+        return "[InvalidName]";
+    }
+
+    return utf8Str;
+}
+
+// Convertir cadena ANSI a UTF-8
+std::string ANSItoUTF8(const std::string& ansiStr) {
+    int wideLen = MultiByteToWideChar(CP_ACP, 0, ansiStr.c_str(), -1, nullptr, 0);
+    std::wstring wideStr(wideLen, 0);
+    MultiByteToWideChar(CP_ACP, 0, ansiStr.c_str(), -1, &wideStr[0], wideLen);
+
+    int utf8Len = WideCharToMultiByte(CP_UTF8, 0, wideStr.c_str(), -1, nullptr, 0, nullptr, nullptr);
+    std::string utf8Str(utf8Len, 0);
+    WideCharToMultiByte(CP_UTF8, 0, wideStr.c_str(), -1, &utf8Str[0], utf8Len, nullptr, nullptr);
+
+    return utf8Str;
+}
+
+static Vector3 Normalize(const Vector3& v)
+{
+    float length = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    if (length == 0) return Vector3{ 0,0,0 };
+    return Vector3{ v.x / length, v.y / length, v.z / length };
+}
+
+// Leer nombre del jugador desde memoria y convertirlo a UTF-8
+std::string ReadPlayerName(uintptr_t nameAddr) {
+    return ConvertUTF16ToUTF8(ReadWideString(nameAddr));
+}
+
+// Obtener ID del arma equipada
+uint32_t zGetInfoW(uint32_t player, bool zWOnScan = true)
+{
+    uint32_t zWdata, zWdata1, zWdata2, zWID;
+    if (zWOnScan)
+    {
+        if (!ReadZ(player + 0x44, zWdata)) return 0;
+        if (!ReadZ(zWdata + 0x8, zWdata1)) return 0;
+        if (!ReadZ(zWdata1 + 0x20, zWdata2)) return 0;
+        if (ReadZ(zWdata2 + 0x10, zWID)) return zWID;
+    }
+    return 0;
+}
+
+static bool s_weapons[7] = { false, false, false, false, false, false ,false, };
+static const char* i_weapons[7] = { "AWM", "KAR98K", "M828", "AWM-Y", "M24", "KORD", "VSK94", };
+
+const char* AimKeyNames[] = {
+    "Left Mouse",
+    "Right Mouse",
+    "Middle Mouse",
+    "Shift",
+    "Control",
+    "Alt"
+};
+
+// =========== Esp Armas Nombres ===========
+const char* zGetWName(uint32_t ID)
+{
+    switch (ID)
+    {
+    case 0:       return "AK47";
+    case 1:       return "Punos";
+    case 2:       return "M4A1";
+    case 3:       return "USP";
+    case 4:       return "AWM";
+    case 5:       return "M1014";
+    case 6:       return "AK47";
+    case 7:       return "UMP";
+    case 8:       return "MP5";
+    case 9:       return "DESERT EAGLE";
+    case 10:      return "G18";
+    case 11:      return "M14";
+    case 12:      return "SCAR";
+    case 13:      return "VSS";
+    case 14:      return "GROZA";
+    case 15:      return "MP40";
+    case 16:      return "SARTEN";
+    case 17:      return "MACHETE";
+    case 18:      return "SKS";
+    case 19:      return "M249";
+    case 20:      return "M1873";
+    case 21:      return "KAR98K";
+    case 24:      return "FAMAS";
+    case 25:      return "M500";
+    case 26:      return "SVD";
+    case 27:      return "BATE";
+    case 28:      return "XM8";
+    case 29:      return "SPAS12";
+    case 30:      return "M60";
+    case 32:      return "P90";
+    case 33:      return "AN94";
+    case 34:      return "KATANA";
+    case 35:      return "CG15";
+    case 39:      return "PLASMA";
+    case 41:      return "M1887";
+    case 43:      return "THOMPSON";
+    case 45:      return "M828";
+    case 46:      return "AUG";
+    case 47:      return "PARAFAL";
+    case 48:      return "WOODPECKER";
+    case 49:      return "VECTOR";
+    case 50:      return "MAG-7";
+    case 51:      return "HOZ";
+    case 54:      return "KORD";
+    case 55:      return "M1917";
+    case 56:      return "USP-2";
+    case 57:      return "KINGFISHER";
+    case 58:      return "MINI UZI";
+    case 60:      return "MP5 1";
+    case 62:      return "VSS 1";
+    case 65:      return "AWM-Y";
+    case 67:      return "FAMAS 1";
+    case 70:      return "GROZA-X";
+    case 71:      return "M249-X";
+    case 72:      return "SVD-Y";
+    case 73:      return "G36";
+    case 75:      return "M24";
+    case 78:      return "RIFLE CURATIVO";
+    case 80:      return "M4A1 1";
+    case 81:      return "M4A1 2";
+    case 82:      return "M4A1 3";
+    case 86:      return "CHARGE BUSTER";
+    case 88:      return "MAC10";
+    case 89:      return "AC80";
+    case 93:      return "PISTOLA CURATIVA";
+    case 99:      return "ARMA ESCUDO";
+    case 100:     return "LANZALLAMAS";
+    case 119:     return "M1887-X";
+    case 120:     return "MP5 2";
+    case 121:     return "MP5 3";
+    case 124:     return "VSS 2";
+    case 125:     return "VSS 3";
+    case 130:     return "FAMAS 2";
+    case 131:     return "FAMAS 3";
+    case 150:     return "BIZON";
+    case 178:     return "SCAR 1";
+    case 179:     return "SCAR 2";
+    case 180:     return "SCAR 3";
+    case 181:     return "TROGON";
+    case 182:     return "TROGON - GRANADA";
+    case 184:     return "M1014 1";
+    case 185:     return "M1014 2";
+    case 186:     return "M1014 3";
+    case 193:     return "AUG 1";
+    case 194:     return "AUG 2";
+    case 195:     return "AUG 3";
+    case 197:     return "VSK94";
+    case 228:     return "MAC10 1";
+    case 229:     return "MAC10 2";
+    case 230:     return "MAC10 3";
+    case 602:     return "GRANADA CEGADORA";
+    case 608:     return "GRANADA HIELO";
+    case 1204:    return "PARED GLOO";
+    case 10449:   return "TRIPLE SHURIKEN";
+    case 21001:   return "PISTOLA CURATIVA-Y";
+    case 21002:   return "M590";
+    case 21003:   return "HEAVY SHURIKEN";
+    case 21004:   return "LIGHT SHURIKEN";
+    default:      return "Desconocido";
+    }
+}
+const char* zGetWIcon(uint32_t ID) {
+    switch (ID) {
+    case 0:   return "K";
+    case 1: return "h";
+    case 2: return "b";
+    case 3: return "+";
+    case 4: return "L";
+    case 5: return "j";
+    case 6: return "K";
+    case 7: return "3";
+    case 8:   return "f";
+    case 9:   return "9";
+    case 10:   return "A";
+    case 11:   return "&";
+    case 12:   return "-";
+    case 13:   return "5";
+    case 14:   return "P";
+    case 15:   return "W";
+    case 16:   return ".";
+    case 17:   return ":";
+    case 18:   return "U";
+    case 19:   return "M";
+    case 20:   return "=";
+    case 21:   return "i";
+    case 24:   return "E";
+    case 25:   return "B";
+    case 26:   return "[";
+    case 27:   return "F";
+    case 28:   return "`";
+    case 29:   return ")";
+    case 30:   return "'";
+    case 32:   return "4";
+    case 33:   return "/";
+    case 34:   return ">";
+    case 35:   return "]";
+    case 39:   return "R";
+    case 41:   return "S";
+    case 43:   return "<";
+    case 45:   return "#";
+    case 46:   return "e";
+    case 47:   return "I";
+    case 48:   return "C";
+    case 49:   return "N";
+    case 50:   return "Q";
+    case 51:   return "V";
+    case 54:   return ";";
+    case 55:   return "c";
+    case 56:   return "+";
+    case 57:   return ",";
+    case 58:   return "O";
+    case 60: return "f";
+    case 62: return "5";
+    case 65: return "L";
+    case 67:   return "E";
+    case 70:   return "P";
+    case 72:   return "[";
+    case 71:   return "M";
+    case 73:   return "D";
+    case 75:   return "8";
+    case 78:   return "(";
+    case 80:   return "b";
+    case 81:   return "b";
+    case 82:   return "b";
+    case 86:   return "T";
+    case 88:   return "%";
+    case 89:   return "G";
+    case 93:   return "_";
+    case 99:   return "$";
+    case 100:   return "Y";
+    case 119:   return "S";
+    case 120: return "f";
+    case 121: return "f";
+    case 124: return "5";
+    case 125: return "5";
+    case 130:   return "E";
+    case 131:   return "E";
+    case 150:   return "a";
+    case 178:   return "-";
+    case 179:   return "-";
+    case 180:   return "-";
+    case 181:   return "*";
+    case 182:   return "*";
+    case 184:   return "j";
+    case 185:   return "j";
+    case 186:   return "j";
+    case 193:   return "e";
+    case 194:   return "e";
+    case 195:   return "e";
+    case 197:   return "Z";
+    case 228:   return "%";
+    case 229:   return "%";
+    case 230:   return "%";
+    case 602:   return "1";
+    case 608:   return "1";
+    case 1204:   return "g";
+    case 10449:   return "m";
+    case 21001:   return "_";
+    case 21002:   return "?";
+    case 21003:   return "k";
+    case 21004:   return "l";
+    default: return "n";
+    }
+}
+
+void zRenderWeapon(const ImFont* zFont, ImVec2 Pos, ImColor Color, bool borde, float size, const char* zIDW)
+{
+    auto DrawList = ImGui::GetForegroundDrawList();
+    if (borde)
+    {
+        ImU32 black = IM_COL32(0, 0, 0, 255);
+        DrawList->AddText((ImFont*)zFont, size, ImVec2(Pos.x - 1, Pos.y - 1), black, zIDW, nullptr);
+        DrawList->AddText((ImFont*)zFont, size, ImVec2(Pos.x + 1, Pos.y - 1), black, zIDW, nullptr);
+        DrawList->AddText((ImFont*)zFont, size, ImVec2(Pos.x - 1, Pos.y + 1), black, zIDW, nullptr);
+        DrawList->AddText((ImFont*)zFont, size, ImVec2(Pos.x + 1, Pos.y + 1), black, zIDW, nullptr);
+    }
+    DrawList->AddText((ImFont*)zFont, size, Pos, (ImU32)Color, zIDW, nullptr);
+}
+
+bool IsWeaponSelected(uint32_t weaponId)
+{
+    if (weaponId == 0) return false;
+
+    switch (weaponId)
+    {
+    case 4:   return s_weapons[0]; // AWM
+    case 21:  return s_weapons[1]; // KAR98K
+    case 45:  return s_weapons[2]; // M828
+    case 65:  return s_weapons[3]; // AWM-Y
+    case 75:  return s_weapons[4]; // M24
+    case 54:  return s_weapons[5]; // KORD
+    case 197: return s_weapons[6]; // VSK94
+    default:  return false;
+    }
+}
+
+// Esp Team
+Bool3 IsTeamVar = Bool3::Unknown;
+uint32_t currentPullTarget = 0;
+std::unordered_map<uint32_t, Vector3> originalPositions; // Corregí el nombre "originalPositons"
+
+namespace Fakelag
+{
+    static std::atomic<bool> activo{ false };
+    static std::atomic<bool> threadRunning{ false };
+    static std::atomic<bool> forceOff{ false };
+
+    static std::condition_variable cv;
+    static std::mutex cv_m;
+
+    static std::atomic<uint64_t> lastStopMs{ 0 };
+
+    static std::thread worker;
+
+    static HANDLE hFreezeThread = nullptr;
+
+    static uint64_t nowMs() {
+        using namespace std::chrono;
+        return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
+    }
+
+    static void StartFreezeThread() {
+        if (hFreezeThread == nullptr) {
+            
+            if (!hFreezeThread) {
+               
+                throw std::runtime_error("CreateThread(FreezeThreadKyro) failed");
+            }
+            SetThreadPriority(hFreezeThread, THREAD_PRIORITY_BELOW_NORMAL);
+        }
+    }
+
+    
+    static void StopFreezeThread() {
+        if (hFreezeThread) {
+           
+            DWORD wait = WaitForSingleObject(hFreezeThread, 200);
+            CloseHandle(hFreezeThread);
+            hFreezeThread = nullptr;
+        }
+        else {
+          
+        }
+    }
+
+    
+    inline void ForceOff() {
+        forceOff.store(true, std::memory_order_relaxed);
+        cv.notify_all();
+        StopFreezeThread();
+    }
+}
+
+float VelocidadMagnet = 0.016f;
+float FuerzaMagnet = 0.05f;
+int HuesoMagnetIndex = 0;
+uint32_t objetivoMagnetActual = 0;
+std::unordered_map<uint32_t, Vector3> posicionesOriginalesMagnet;
+float tiempoAtraccionMagnet = 0.0f;
+std::chrono::steady_clock::time_point ultimoDisparoMagnet;
+int cooldownDisparoMagnet = 500.0f;
+
+uint32_t offsetsHuesosMagnet[] = { Head, Spine, 0x1A8, Hip };
+
+
+Vector3 GetEntityRootPosition(uint32_t entity) {
+    Vector3 pos = Vector3::Zero();
+    uint32_t rootTransform;
+    if (ReadZ(entity + Root, rootTransform)) {
+        GetNodePosition(rootTransform, pos);
+    }
+    return pos;
+}
+
+struct ColorRGBA {
+    float r, g, b, a;
+    ColorRGBA(float r = 0, float g = 0, float b = 0, float a = 1) : r(r), g(g), b(b), a(a) {}
+};
+
+ColorRGBA CustomSkyColor(0.0f, 0.0f, 0.0f, 1.0f);  // Negro
+ColorRGBA OriginalSkyColor(0.0f, 0.0f, 0.0f, 1.0f);
+bool firstTimeNightMode = true;
+
+Vector3 GetLocalPlayerPosition()
+{
+    Vector3 pos{};
+    uintptr_t localPlayer;
+    if (ReadZ(Il2Cpp + InitBase + LocalPlayer, localPlayer))
+        ReadZ(localPlayer + Player_Data + XPose, pos);
+    return pos;
+}
+
+float GetDistance(ImVec2 a, ImVec2 b)
+{
+    float dx = a.x - b.x;
+    float dy = a.y - b.y;
+    return sqrtf(dx * dx + dy * dy);
+}
+
+
+
+
+
+
+bool FovShow = false;
+int Fovcosmos = 200.f;
+
+
+
+// SILENT HOOK
+
+
+
+bool GetNodePosition2(uint32_t nodeTransform, Vector3& result)
+{
+    uint32_t transformValue;
+    if (!ReadZ(nodeTransform + 0x8, transformValue))
+    {
+        result = Vector3::Zero();
+        return false;
+    }
+
+    return GetPosition(transformValue, result);
+}
+
+
+struct SilentTarget {
+    uint32_t entity = 0;
+    Vector3 headPosition;
+    float screenDistance = FLT_MAX;
+};
+
+inline uint32_t ReadEntityEntry(uint32_t entities, uint32_t index) {
+    uint32_t entry = entities + (index * 0x10);
+    int hash = 0;
+    if (!ReadZ(entry + 0x0, hash) || hash < 0)
+        return 0;
+    uint32_t entityAddr = 0;
+    if (!ReadZ(entry + 0x0C, entityAddr))
+        return 0;
+    return entityAddr;
+}
+
+SilentTarget FindBestSilentTarget(uint32_t localPlayer, Vector3 cameraPos, Matrix4x4 viewMatrix, uint32_t entities, uint32_t count, int screenWidth, int screenHeight) {
+    SilentTarget bestTarget;
+    bestTarget.screenDistance = FLT_MAX;
+
+    ImVec2 screenCenter = ImVec2(screenWidth / 2.0f, screenHeight / 2.0f);
+
+    uint32_t maxCheck = (count > 150) ? 150 : count;
+
+    for (uint32_t i = 0; i < maxCheck; ++i) {
+        uint32_t entityAddr = ReadEntityEntry(entities, i);
+        if (entityAddr == 0)
+            continue;
+
+        if (entityAddr == localPlayer)
+            continue;
+
+        // VERIFICACIÓN COMPLETA DEL ESTADO DEL ENEMIGO
+        bool isVisible = false, isTeam = false, isDead = false, isKnocked = false;
+        uint32_t avatarManager, avatar, avatarData;
+
+        // Leer información de avatar y visibilidad
+        if (ReadZ(entityAddr + AvatarManager, avatarManager) &&
+            ReadZ(avatarManager + Avatar, avatar) &&
+            ReadZ(avatar + Avatar_Data, avatarData)) {
+            ReadZ(avatar + Avatar_IsVisible, isVisible);
+            ReadZ(avatarData + Avatar_Data_IsTeam, isTeam);
+        }
+
+        // Leer si está muerto
+        ReadZ(entityAddr + Player_IsDead, isDead);
+
+        // Verificar si está noqueado mediante shadowBase
+        uint32_t shadowBase = 0;
+        if (ReadZ(entityAddr + Player_ShadowBase, shadowBase) && shadowBase != 0) {
+            int pose;
+            if (ReadZ(shadowBase + XPose, pose) && pose == 8)
+                isKnocked = true;
+        }
+
+        // Filtrar enemigos no válidos
+        if (isKnocked || isDead || !isVisible || isTeam)
+            continue;
+
+        uint32_t playerName = 0;
+        if (!ReadZ(entityAddr + Player_Name, playerName))
+            continue;
+
+        uint32_t headBone = 0;
+        if (!ReadZ(entityAddr + Head, headBone) || headBone == 0)
+            continue;
+
+        Vector3 headWorld = {};
+        if (!GetNodePosition(headBone, headWorld))
+            continue;
+
+        float distance3D = Vector3::Distance(cameraPos, headWorld);
+
+        if (distance3D > DistanceAll || distance3D < 1.0f)
+            continue;
+
+        ImVec2 head2D = WorldToScreenImVec2(viewMatrix, headWorld, screenWidth, screenHeight);
+
+        if (head2D.x == -1 && head2D.y == -1)
+            continue;
+
+        if (silent_combo != 1) {
+            if (head2D.x < 0 || head2D.x > screenWidth ||
+                head2D.y < 0 || head2D.y > screenHeight)
+                continue;
+        }
+
+        float distToCrosshair = GetDistance(head2D, screenCenter);
+
+        if (SilentHook) {
+            if (silent_combo == 0) {
+                if (distToCrosshair <= FovRage) {
+                    if (distToCrosshair < bestTarget.screenDistance) {
+                        bestTarget.entity = entityAddr;
+                        bestTarget.headPosition = headWorld;
+                        bestTarget.screenDistance = distToCrosshair;
+                    }
+                }
+            }
+            else if (silent_combo == 1) {
+                if (distToCrosshair < bestTarget.screenDistance) {
+                    bestTarget.entity = entityAddr;
+                    bestTarget.headPosition = headWorld;
+                    bestTarget.screenDistance = distToCrosshair;
+                }
+            }
+            else if (silent_combo == 2) {
+                if (distToCrosshair <= FovRage) {
+                    if (distToCrosshair < bestTarget.screenDistance) {
+                        bestTarget.entity = entityAddr;
+                        bestTarget.headPosition = headWorld;
+                        bestTarget.screenDistance = distToCrosshair;
+                    }
+                }
+                else {
+                    if (distToCrosshair < bestTarget.screenDistance) {
+                        bestTarget.entity = entityAddr;
+                        bestTarget.headPosition = headWorld;
+                        bestTarget.screenDistance = distToCrosshair;
+                    }
+                }
+            }
+        }
+    }
+
+    return bestTarget;
+}
+
+void DoSilentAim(uint32_t localPlayer, const Vector3& targetHead)
+{
+    // Cadena de offsets OB55:
+    // 1. localPlayer + AimSilent1 (0x58C) -> aimObj
+    uint32_t aimObj = 0;
+    if (!ReadZ(localPlayer + AimSilent1, aimObj) || aimObj == 0)
+        return;
+
+    // 2. aimObj + AimSilent2 (0x9D0) -> weaponInstance
+    uint32_t weaponInstance = 0;
+    if (!ReadZ(aimObj + AimSilent2, weaponInstance) || weaponInstance == 0)
+        return;
+
+    // 3. weaponInstance + AimSilent3 (0x38) -> fireStart
+    Vector3 fireStart{};
+    if (!ReadZ(weaponInstance + AimSilent3, fireStart))
+        return;
+
+    // 4. Calcular vector de disparo hacia la cabeza
+    Vector3 aimDir = targetHead - fireStart;
+
+    if (!std::isfinite(aimDir.x) || !std::isfinite(aimDir.y) || !std::isfinite(aimDir.z))
+        return;
+
+    float magnitude = std::sqrt(aimDir.x * aimDir.x + aimDir.y * aimDir.y + aimDir.z * aimDir.z);
+    if (magnitude < 0.1f || magnitude > 2000.0f)
+        return;
+
+    // 5. Escribir dirección en weaponInstance + AimSilent4 (0x2C)
+    WriteZ<Vector3>(weaponInstance + AimSilent4, aimDir);
+}
+
+namespace SilentAimLoop {
+    static std::atomic<bool> running{ false };
+    static std::atomic<bool> hasTarget{ false };
+    static Vector3 targetHeadPos = Vector3::Zero();
+    static uint32_t cachedLocalPlayer = 0;
+    static std::thread workerThread;
+
+    static void StartLoop() {
+        if (running.load()) return;
+
+        running.store(true);
+        workerThread = std::thread([] {
+            while (running.load()) {
+                if (!hasTarget.load()) {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+                    continue;
+                }
+
+                uint32_t lp = cachedLocalPlayer;
+                if (lp == 0) {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+                    continue;
+                }
+
+                bool canShoot = false;
+                if (!ReadZ(lp + isFiringOffset, canShoot)) {
+                    canShoot = false;
+                }
+                // Si la memoria no reporta disparo directo, detectar pulsación de clic izquierdo
+                if (!canShoot) {
+                    canShoot = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
+                }
+
+                if (!canShoot) {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(2));
+                    continue;
+                }
+
+                Vector3 currentTarget = targetHeadPos;
+                DoSilentAim(lp, currentTarget);
+
+                std::this_thread::yield();
+            }
+            });
+    }
+
+    static void StopLoop() {
+        running.store(false);
+        if (workerThread.joinable()) {
+            workerThread.join();
+        }
+    }
+
+    static void UpdateTarget(uint32_t localPlayer, const Vector3& headPos, bool active) {
+        cachedLocalPlayer = localPlayer;
+        targetHeadPos = headPos;
+        hasTarget.store(active);
+    }
+}
+
+
+
+
+
+
+Matrix4x4 g_cameraMatrix;
+
+void DrawAnimatedRainbowFOVWithGlow(ImVec2 center, float radius, float lineThickness, float glowThickness, int segments = 100, float rainbowSpeed = 0.2f) {
+    auto* drawList = ImGui::GetBackgroundDrawList();
+    double time = ImGui::GetTime();
+    float hueOffset = fmod(time * rainbowSpeed, 1.0f);
+    float glowOpacity = 0.10f;
+    for (float thickness = glowThickness; thickness > 1.0f; thickness -= 1.5f) {
+        for (int i = 0; i < segments; ++i) {
+            float a0 = (2.0f * IM_PI * i) / segments;
+            float a1 = (2.0f * IM_PI * (i + 1)) / segments;
+
+            ImVec2 p0 = ImVec2(center.x + cosf(a0) * radius, center.y + sinf(a0) * radius);
+            ImVec2 p1 = ImVec2(center.x + cosf(a1) * radius, center.y + sinf(a1) * radius);
+
+            ImU32 glowColor = ImGui::ColorConvertFloat4ToU32(ImVec4(1.0f, 1.0f, 1.0f, glowOpacity));
+            drawList->AddLine(p0, p1, glowColor, thickness);
+        }
+        glowOpacity *= 0.6f;
+    }
+    for (int i = 0; i < segments; ++i) {
+        float a0 = (2.0f * IM_PI * i) / segments;
+        float a1 = (2.0f * IM_PI * (i + 1)) / segments;
+        ImVec2 p0 = ImVec2(center.x + cosf(a0) * radius, center.y + sinf(a0) * radius);
+        ImVec2 p1 = ImVec2(center.x + cosf(a1) * radius, center.y + sinf(a1) * radius);
+        float hue = fmod(hueOffset + (float)i / segments, 1.0f);
+        ImU32 color = ImColor::HSV(hue, 1.0f, 1.0f);
+        drawList->AddLine(p0, p1, color, lineThickness);
+    }
+}
+
+struct SearchData {
+    DWORD pid;
+    HWND resultHwnd = nullptr;
+};
+
+BOOL CALLBACK EnumChildProc(HWND hWnd, LPARAM lParam) {
+    char title[256];
+    GetWindowTextA(hWnd, title, sizeof(title));
+    std::string windowTitle(title);
+    if (windowTitle == "HD-Player" || windowTitle == "_ctl.Window") {
+        SearchData* data = reinterpret_cast<SearchData*>(lParam);
+        data->resultHwnd = hWnd;
+        return FALSE;
+    }
+    return TRUE;
+}
+
+BOOL CALLBACK EnumTopLevelProc(HWND hWnd, LPARAM lParam) {
+    SearchData* data = reinterpret_cast<SearchData*>(lParam);
+    DWORD windowPid = 0;
+    GetWindowThreadProcessId(hWnd, &windowPid);
+    if (windowPid == data->pid) {
+        EnumChildWindows(hWnd, EnumChildProc, lParam);
+        if (data->resultHwnd != nullptr)
+            return FALSE;
+    }
+    return TRUE;
+}
+
+HWND zGetHwndBsEx()
+{
+    DWORD pid = GetProcZ("Bluestacks.exe");
+    if (pid == 0)
+    {
+        pid = GetCurrentProcessId();
+    }
+
+    SearchData data;
+    data.pid = pid;
+    EnumWindows(EnumTopLevelProc, reinterpret_cast<LPARAM>(&data));
+    return data.resultHwnd;
+}
+
+
+HWND hwndEmul = zGetHwndBsEx();
+
+// Función auxiliar para obtener la posición de un hueso específico
+Vector3 GetBonePos(uintptr_t player, uint32_t offset) {
+    uint32_t boneTransform = 0;
+    Vector3 pos = Vector3::Zero();
+    if (ReadZ(player + offset, boneTransform)) {
+        GetNodePosition(boneTransform, pos);
+    }
+    return pos;
+}
+
+
+
+void AimSafeMouse(uint32_t localPlayer, Vector3 localPos,
+    uint32_t entities, int entitiesCount,
+    Matrix4x4 viewMatrix, int width, int height)
+{
+    if (!AimSafeOn || localPlayer == 0) return;
+
+    // 1. Solo cuando disparas (o mantienes clic derecho, según prefieras)
+    bool firing = false;
+    if (!ReadZ(localPlayer + isFiringOffset, firing) || !firing) return;
+
+    ImVec2 center(width / 2.0f, height / 2.0f);
+    uint32_t bestEntity = 0;
+    float    bestScreenDist = FLT_MAX;
+    ImVec2   bestScreenPos{};
+
+    // 2. Buscar el enemigo más cercano al centro
+    for (int i = 0; i < entitiesCount; i++) {
+        uint32_t entry = entities + (i * 0x10);
+        int hash = 0;
+        if (!ReadZ(entry + 0x0, hash) || hash < 0) continue;
+
+        uint32_t entity = 0;
+        if (!ReadZ(entry + 0x0C, entity) || entity == 0 || entity == localPlayer) continue;
+
+        bool isDead = false;
+        if (!ReadZ(entity + Player_IsDead, isDead) || isDead) continue;
+
+        uint32_t am = 0, av = 0, ad = 0;
+        bool isTeam = false, isVisible = true;
+        if (ReadZ(entity + AvatarManager, am) && am &&
+            ReadZ(am + Avatar, av) && av &&
+            ReadZ(av + Avatar_Data, ad) && ad) {
+            ReadZ(ad + Avatar_Data_IsTeam, isTeam);
+            if (!ReadZ(av + Avatar_IsVisible, isVisible)) isVisible = true;
+        }
+        if (isTeam) continue;
+        if (AimSafeVisibleOnly && !isVisible) continue;
+
+        uint32_t headBone = 0;
+        if (!ReadZ(entity + Head, headBone) || headBone == 0) continue;
+        Vector3 headWorld{};
+        if (!GetNodePosition(headBone, headWorld)) continue;
+        if (headWorld.x == 0 && headWorld.y == 0 && headWorld.z == 0) continue;
+
+        float worldDist = Vector3::Distance(localPos, headWorld);
+        if (worldDist > AimSafeMaxDist) continue;
+
+        // Calcular posición en la pantalla
+        ImVec2 sp = WorldToScreenImVec2(viewMatrix, headWorld, width, height);
+        if (sp.x <= 0 || sp.y <= 0) continue;
+
+        float dx = sp.x - center.x;
+        float dy = sp.y - center.y;
+        float screenDist = sqrtf(dx * dx + dy * dy);
+
+        // Filtro del FOV
+        if (screenDist > AimSafeFov) continue;
+
+        if (screenDist < bestScreenDist) {
+            bestScreenDist = screenDist;
+            bestEntity = entity;
+            bestScreenPos = sp; // Guardamos la posición en pantalla
+        }
+    }
+
+    if (bestEntity == 0) return;
+
+    // 3. Calcular cuánto mover el mouse
+    // Esto es SUPER SAFE porque usa las APIs de Windows.
+    float deltaX = bestScreenPos.x - center.x;
+    float deltaY = bestScreenPos.y - center.y;
+
+    // Aplicar suavizado (Smooth)
+    // Si smooth es 5, dividimos el movimiento entre 5 (movimiento más suave)
+    float smoothFactor = std::max(1.0f, AimSafeSmooth);
+    deltaX /= smoothFactor;
+    deltaY /= smoothFactor;
+
+    // 4. Mover el mouse real (Solo si el movimiento es mayor a 1 píxel)
+    if (std::abs(deltaX) >= 1.0f || std::abs(deltaY) >= 1.0f) {
+        mouse_event(MOUSEEVENTF_MOVE, (DWORD)deltaX, (DWORD)deltaY, 0, 0);
+    }
+}
+
+
+
+
+
+///////////////////////////////////////////////////////////////////////////////////////
+// aqui creamos las esp line
+void ESP_line()
+{
+
+   
+    static bool timerStarted = false;
+    static bool timerRunning = false;
+    static bool showPlayMessage = false;
+    static float timeRemaining = 190.0f;
+    static uint32_t prevMatchStatus = 0;
+    static std::chrono::steady_clock::time_point startTime;
+
+    if (!RenderWindow || !IsWindow(RenderWindow)) {
+        RenderWindow = (hdPlayerWindow && IsWindow(hdPlayerWindow)) ? hdPlayerWindow : FindRenderWindow();
+    }
+    if (!RenderWindow || !IsWindow(RenderWindow)) return;
+
+    RECT clientRect;
+    POINT screenPos = { 0, 0 };
+    GetClientRect(RenderWindow, &clientRect);
+    ClientToScreen(RenderWindow, &screenPos);
+
+    int x = screenPos.x;
+    int y = screenPos.y;
+    int width = clientRect.right;
+    int height = clientRect.bottom;
+    if (width <= 0 || height <= 0) return;
+    Vector2 screenCenter = Vector2(x + width / 2, y + height / 2);
+
+    if (Il2Cpp == 0) return;
+
+    uint32_t baseGameFacade = 0;
+    if (!ReadZ(Il2Cpp + InitBase, baseGameFacade) || baseGameFacade == 0) return;
+
+    uint32_t gameFacade = 0;
+    if (!ReadZ(baseGameFacade, gameFacade) || gameFacade == 0) return;
+
+    uint32_t staticGameFacade = 0;
+    if (!ReadZ(gameFacade + StaticClass, staticGameFacade) || staticGameFacade == 0) return;
+
+    uint32_t currentGame = 0;
+    if (!ReadZ(staticGameFacade, currentGame) || currentGame == 0) return;
+
+    uint32_t currentMatch = 0;
+    if (!ReadZ(currentGame + CurrentMatch, currentMatch) || currentMatch == 0) return;
+
+    uint32_t matchStatus = 0;
+    ReadZ(currentMatch + MatchStatus, matchStatus);
+
+    static uint32_t savedLocalPlayer = 0;
+    uint32_t localPlayer = 0;
+
+    if (!ReadZ(currentMatch + LocalPlayer, localPlayer) || localPlayer == 0) {
+        if (savedLocalPlayer == 0) return;
+        localPlayer = savedLocalPlayer;
+    }
+    else {
+        savedLocalPlayer = localPlayer;
+    }
+
+    uint32_t TimeGames = 0;
+   
+    ReadZ(currentMatch + 0x8, TimeGames);
+
+    Vector3 mainPos = { 0.0f, 0.0f, 0.0f };
+    uint32_t mainTransform = 0;
+    if (ReadZ(localPlayer + MainCameraTransform, mainTransform) && mainTransform != 0) {
+        GetPosition(mainTransform, mainPos);
+    }
+
+    Matrix4x4 viewMatrix = {};
+    uint32_t followCamera = 0;
+    uint32_t camera = 0;
+    uint32_t cameraBase = 0;
+
+    if (ReadZ(localPlayer + FollowCamera, followCamera) && followCamera != 0 &&
+        ReadZ(followCamera + Camera, camera) && camera != 0 &&
+        ReadZ(camera + 0x8, cameraBase) && cameraBase != 0) {
+        ReadZ(cameraBase + ViewMatrix, viewMatrix);
+    }
+
+    uint32_t entityDictionary = 0;
+    if (!ReadZ(currentGame + DictionaryEntities, entityDictionary) || entityDictionary == 0) return;
+
+    int entitiesCount = 0;
+    ReadZ(entityDictionary + 0x10, entitiesCount);
+
+    uint32_t entities = 0;
+    ReadZ(entityDictionary + 0x0C, entities);
+
+    entities = entities + 0x10;
+
+    AimSafeMouse(localPlayer, mainPos, entities, entitiesCount, viewMatrix, width, height);
+
+
+    static std::unordered_map<std::string, ImVec4> enemyColors;
+    static std::vector<std::pair<std::string, int>> enemyList;
+    std::unordered_map<uint32_t, Vector3> enemiesSunk;
+    int Enemigos = 0;
+
+    if (SilentHook == true)
+    {
+        if (ShowFov)
+        {
+            ImVec2 fovCenter = ImVec2(x + width / 2.0f, y + height / 2.0f);
+            ImDrawList* draw = ImGui::GetBackgroundDrawList();
+            draw->PushClipRect(ImVec2((float)x, (float)y), ImVec2((float)(x + width), (float)(y + height)), true);
+            if (rgbMode) {
+                DrawAnimatedRainbowFOVWithGlow(fovCenter, (float)FovRage, 1.f, 0.f, 100, 0.0f);
+            }
+            else {
+                ImU32 color = ImGui::GetColorU32(ColorFov);
+                draw->AddCircle(fovCenter, (float)FovRage, color, 100, 1.f);
+            }
+            draw->PopClipRect();
+        }
+
+        SilentAimLoop::StartLoop();
+
+        /*static int frameSkip = 0;
+        if (frameSkip % 2 == 0) {
+            SilentTarget best = FindBestSilentTarget(localPlayer, mainPos, viewMatrix, entities, entitiesCount, width, height);
+            if (best.entity != 0)
+            {
+                SilentAimLoop::UpdateTarget(localPlayer, best.headPosition, true);
+            }
+            else
+            {
+                SilentAimLoop::UpdateTarget(localPlayer, Vector3::Zero(), false);
+            }
+        }
+        frameSkip++;*/
+    }
+    else
+    {
+        SilentAimLoop::StopLoop();
+    }
+
+    // ==============================================================================
+    // 1. CACHÉ DE VENTANA (Optimización: buscar ventana 1 vez por frame, no por jugador)
+    // ==============================================================================
+    static HWND hwndEmu = nullptr;
+    static RECT cachedClientRect, cachedWindowRect;
+    static int cachedClientX = 0, cachedClientY = 0;
+    static int cachedEmuW = 0, cachedEmuH = 0;
+
+    if (!hwndEmu || !IsWindow(hwndEmu)) {
+        hwndEmu = FindWindowA(NULL, "MSI App Player");
+        if (!hwndEmu) hwndEmu = FindWindowA(NULL, "BlueStacks App Player");
+        if (!hwndEmu) hwndEmu = RenderWindow;
+    }
+    if (hwndEmu) {
+        GetClientRect(hwndEmu, &cachedClientRect);
+        GetWindowRect(hwndEmu, &cachedWindowRect);
+        cachedEmuW = cachedClientRect.right - cachedClientRect.left;
+        cachedEmuH = cachedClientRect.bottom - cachedClientRect.top;
+        cachedClientX = cachedWindowRect.left;
+        cachedClientY = cachedWindowRect.top + (cachedWindowRect.bottom - cachedWindowRect.top - cachedEmuH);
+    }
+
+    for (uint32_t i = 0; i < entitiesCount; i++)
+    {
+        bool isDead = false;
+        bool isVisible = false;
+        bool isTeam = false;
+        int ESPHealthInt = 0;
+
+        uint32_t entry = entities + (i * 0x10);
+        int hash = 0;
+        ReadZ(entry + 0x0, hash);
+        if (hash < 0) continue;
+
+        uint32_t entity = 0;
+        ReadZ(entry + 0x0C, entity);
+        if (entity == 0 || entity == localPlayer) continue;
+
+        // Lectura de Equipo (Arreglado el Shadowing de isTeam)
+        uint32_t avatarManager, avatar, avatarData;
+        if (!ReadZ(entity + AvatarManager, avatarManager) || avatarManager == 0) continue;
+        if (!ReadZ(avatarManager + Avatar, avatar) || avatar == 0) continue;
+        if (!ReadZ(avatar + Avatar_Data, avatarData) || avatarData == 0) continue;
+
+        ReadZ(avatar + Avatar_IsVisible, isVisible);
+        if (ReadZ(avatarData + Avatar_Data_IsTeam, isTeam)) {
+            IsTeamVar = isTeam ? Bool3::True : Bool3::False;
+        }
+
+        ReadZ(entity + Player_IsDead, isDead);
+
+        // Filtros
+        if (ShowTeam == false && IsTeamVar == Bool3::True) continue;
+
+        int NextMatch = -1;
+        ReadZ(entity + WukongOrion, NextMatch);
+        bool isWukongOrion = (NextMatch == 1 || NextMatch == 2);
+
+        if (!ShowInvis && !isVisible && !isWukongOrion) continue;
+        if (!ShowWukongOrion && isWukongOrion) continue;
+        if (isDead) continue;
+
+        // ==============================================================================
+        // LECTURA DE HUESOS (Optimización: std::array en lugar de std::vector)
+        // ==============================================================================
+        std::array<std::pair<uint32_t, Vector3*>, 16> bones = { {
+            { (uint32_t)Head, &bonePositions.Cabeza },
+            { (uint32_t)Spine, &bonePositions.Columna },
+            { (uint32_t)Root, &bonePositions.Raiz },
+            { (uint32_t)Hip, &bonePositions.Cadera },
+            { (uint32_t)LeftSholder, &bonePositions.HombroIzquierdo },
+            { (uint32_t)LeftElbow, &bonePositions.CodoIzquierdo },
+            { (uint32_t)LeftWrist, &bonePositions.MunecaIzquierda },
+            { (uint32_t)LeftHand, &bonePositions.ManoIzquierda },
+            { (uint32_t)RightSholder, &bonePositions.HombroDerecho },
+            { (uint32_t)RightElbow, &bonePositions.CodoDerecho },
+            { (uint32_t)RightWrist, &bonePositions.MunecaDerecha },
+            { (uint32_t)RightHand, &bonePositions.ManoDerecha },
+            { (uint32_t)LeftCalf, &bonePositions.PantorrillaIzquierda },
+            { (uint32_t)LeftFoot, &bonePositions.PieIzquierdo },
+            { (uint32_t)RightCalf, &bonePositions.PantorrillaDerecha },
+            { (uint32_t)RightFoot, &bonePositions.PieDerecho }
+        } };
+
+        for (const auto& [boneID, bonePos] : bones) {
+            uint32_t bone = 0;
+            if (ReadZ(entity + boneID, bone) && bone != 0) {
+                Vector3 temp;
+                if (GetNodePosition(bone, temp) && (temp.x != 0.f || temp.y != 0.f || temp.z != 0.f)) {
+                    *bonePos = temp;
+                }
+            }
+        }
+
+        bool isKnocked = false;
+        uint32_t shadowBase = 0;
+        if (ReadZ(entity + Player_ShadowBase, shadowBase) && shadowBase != 0) {
+            int xpose;
+            if (ReadZ(shadowBase + XPose, xpose) && xpose == 8) {
+                isKnocked = true;
+            }
+        }
+
+        // Lectura única de Vida (Sirve para ESPHealth y ESPHealthMAX)
+        if (ESPHealth || ESPHealthMAX) {
+            uint32_t dataPool, poolObj, pool;
+            if (ReadZ(entity + Player_Data, dataPool) &&
+                ReadZ(dataPool + 0x8, poolObj) &&
+                ReadZ(poolObj + 0x10, pool) &&
+                ReadZ(pool + 0x10, ESPHealthInt)) {
+                ESPHealthInt = std::clamp(ESPHealthInt, 0, 200);
+            }
+        }
+
+        // Distancias y Posiciones en Pantalla
+        float DistanceA = Vector3::Distance(mainPos, bonePositions.Cabeza);
+        if (DistanceA > maxDistance) continue;
+
+        auto headScreenPos = WorldToScreenImVec2(viewMatrix, bonePositions.Cabeza, width, height);
+        auto bottomScreenPos = WorldToScreenImVec2(viewMatrix, bonePositions.Raiz, width, height);
+
+        if (headScreenPos.x < 1 || headScreenPos.y < 1) continue;
+
+        // Proyección al Screen para huesos
+        auto CuelloScreenPos = WorldToScreenImVec2(viewMatrix, bonePositions.Columna, width, height);
+        auto CaderaScreenPos = WorldToScreenImVec2(viewMatrix, bonePositions.Cadera, width, height);
+        auto HombroDerechoScreenPos = WorldToScreenImVec2(viewMatrix, bonePositions.HombroDerecho, width, height);
+        auto HombroIzquierdoScreenPos = WorldToScreenImVec2(viewMatrix, bonePositions.HombroIzquierdo, width, height);
+        auto CodoDerechoScreenPos = WorldToScreenImVec2(viewMatrix, bonePositions.CodoDerecho, width, height);
+        auto CodoIzquierdoScreenPos = WorldToScreenImVec2(viewMatrix, bonePositions.CodoIzquierdo, width, height);
+        auto ManoDerechaScreenPos = WorldToScreenImVec2(viewMatrix, bonePositions.ManoDerecha, width, height);
+        auto ManoIzquierdaScreenPos = WorldToScreenImVec2(viewMatrix, bonePositions.ManoIzquierda, width, height);
+        auto PieDerechoScreenPos = WorldToScreenImVec2(viewMatrix, bonePositions.PieDerecho, width, height);
+        auto PieIzquierdoScreenPos = WorldToScreenImVec2(viewMatrix, bonePositions.PieIzquierdo, width, height);
+        auto PantorrillaDerechaScreenPos = WorldToScreenImVec2(viewMatrix, bonePositions.PantorrillaDerecha, width, height);
+        auto PantorrillaIzquierdaScreenPos = WorldToScreenImVec2(viewMatrix, bonePositions.PantorrillaIzquierda, width, height);
+
+        Vector2 PlayerPosHead = Vector2(x + headScreenPos.x, y + headScreenPos.y);
+        Vector2 PlayerPosBott = Vector2(x + bottomScreenPos.x, y + bottomScreenPos.y);
+        float CornerHeight = std::abs(PlayerPosHead.y - PlayerPosBott.y);
+        float CornerWidth = CornerHeight * 0.65f;
+
+        EspMode = true;
+
+        // ==============================================================================
+        // DIBUJADO DE FEATURES
+        // ==============================================================================
+
+        ImDrawList* bgDrawList = ImGui::GetBackgroundDrawList();
+        ImDrawList* fgDrawList = ImGui::GetForegroundDrawList();
+
+        if (EspLineZ && !IsTeam)
+        {
+            if (hwndEmu) {
+                bgDrawList->PushClipRect(ImVec2(cachedClientX, cachedClientY), ImVec2(cachedClientX + cachedEmuW, cachedClientY + cachedEmuH), true);
+                ImVec2 startPoint = ImVec2(cachedClientX + cachedEmuW / 2, cachedClientY);
+                ImVec2 endPoint = ImVec2(x + headScreenPos.x, y + headScreenPos.y - 5);
+
+                const int segments = 80;
+                float time = ImGui::GetTime();
+                float pulse = 3.0f + 2.5f * sin(time * 2.0f);
+                if (Shadow) {
+                    ImU32 shadowColor = ImGui::ColorConvertFloat4ToU32(ImVec4(lineColorEnemy.x, lineColorEnemy.y, lineColorEnemy.z, 0.15f));
+                    for (float thickness = 10.0f; thickness > 1.0f; thickness -= 1.5f) {
+                        for (int j = 0; j < segments; ++j) {
+                            float t1 = j / (float)segments, t2 = (j + 1) / (float)segments;
+                            ImVec2 p1 = ImVec2((1 - t1) * startPoint.x + t1 * endPoint.x, (1 - t1) * startPoint.y + t1 * endPoint.y);
+                            ImVec2 p2 = ImVec2((1 - t2) * startPoint.x + t2 * endPoint.x, (1 - t2) * startPoint.y + t2 * endPoint.y);
+                            bgDrawList->AddLine(p1, p2, shadowColor, thickness);
+                        }
+                    }
+                }
+                for (int j = 0; j < segments; ++j) {
+                    float t1 = j / (float)segments, t2 = (j + 1) / (float)segments;
+                    ImVec2 p1 = ImVec2((1 - t1) * startPoint.x + t1 * endPoint.x, (1 - t1) * startPoint.y + t1 * endPoint.y);
+                    ImVec2 p2 = ImVec2((1 - t2) * startPoint.x + t2 * endPoint.x, (1 - t2) * startPoint.y + t2 * endPoint.y);
+                    ImU32 segColor = rainbowMode ? ImColor::HSV(fmod(time * 0.3f + t1 * 0.5f, 1.0f), 0.8f, 1.0f) : ImGui::GetColorU32(lineColorEnemy);
+                    bgDrawList->AddLine(p1, p2, segColor, lineThicknessBase + pulse * 0.05f);
+                }
+                bgDrawList->PopClipRect();
+            }
+        }
+
+        if (ESPBones && !IsTeam && hwndEmu)
+        {
+            fgDrawList->PushClipRect(ImVec2(cachedClientX, cachedClientY), ImVec2(cachedClientX + cachedEmuW, cachedClientY + cachedEmuH), true);
+
+            auto isValidPosition = [&](const ImVec2& pos) { return pos.x > 0 && pos.y > 0 && pos.x < cachedEmuW && pos.y < cachedEmuH; };
+            auto isReasonableDistance = [&](const ImVec2& pos1, const ImVec2& pos2) {
+                float dx = pos1.x - pos2.x, dy = pos1.y - pos2.y;
+                return (dx * dx + dy * dy) < (500.0f * 500.0f);
+                };
+
+            float r = ((invisibleColor >> IM_COL32_R_SHIFT) & 0xFF) / 255.0f;
+            float g = ((invisibleColor >> IM_COL32_G_SHIFT) & 0xFF) / 255.0f;
+            float b = ((invisibleColor >> IM_COL32_B_SHIFT) & 0xFF) / 255.0f;
+            float a = ((invisibleColor >> IM_COL32_A_SHIFT) & 0xFF) / 255.0f;
+
+            ImVec4 boneColor = !isVisible ? ImVec4(r, g, b, a) :
+                (isKnocked ? ImVec4(bonesColor) : rgbMode ? ImVec4(
+                    0.5f * (1.0f + sin(2.0f * M_PI * 0.5f * getCurrentTime())),
+                    0.5f * (1.0f + sin(2.0f * M_PI * 0.5f * getCurrentTime() + 2.0f * M_PI / 3.0f)),
+                    0.5f * (1.0f + sin(2.0f * M_PI * 0.5f * getCurrentTime() + 4.0f * M_PI / 3.0f)), 1.0f) : bonesColor);
+
+            std::array<std::pair<ImVec2, ImVec2>, 12> boneSegments = { {
+                {headScreenPos, CuelloScreenPos}, {CuelloScreenPos, CaderaScreenPos},
+                {CaderaScreenPos, PieDerechoScreenPos}, {PieDerechoScreenPos, PantorrillaDerechaScreenPos},
+                {CaderaScreenPos, PieIzquierdoScreenPos}, {PieIzquierdoScreenPos, PantorrillaIzquierdaScreenPos},
+                {CuelloScreenPos, HombroDerechoScreenPos}, {HombroDerechoScreenPos, CodoDerechoScreenPos},
+                {CodoDerechoScreenPos, ManoDerechaScreenPos}, {CuelloScreenPos, HombroIzquierdoScreenPos},
+                {HombroIzquierdoScreenPos, CodoIzquierdoScreenPos}, {CodoIzquierdoScreenPos, ManoIzquierdaScreenPos}
+            } };
+
+            for (const auto& segment : boneSegments) {
+                ImVec2 start = { x + segment.first.x, y + segment.first.y };
+                ImVec2 end = { x + segment.second.x, y + segment.second.y };
+                if (isValidPosition(start) && isValidPosition(end) && isReasonableDistance(start, end)) {
+                    fgDrawList->AddLine(start, end, ImColor(boneColor), 0.2f);
+                }
+            }
+            fgDrawList->PopClipRect();
+        }
+
+        if (ESPBox && !IsTeam && hwndEmu)
+        {
+            fgDrawList->PushClipRect(ImVec2(cachedClientX, cachedClientY), ImVec2(cachedClientX + cachedEmuW, cachedClientY + cachedEmuH), true);
+            float WBox = CornerWidth, HBox = CornerHeight * 1.2f;
+            float XBox = PlayerPosHead.x - (WBox / 2), YBox = PlayerPosHead.y - (HBox * 0.15f);
+            ImVec4 currentColor = isVisible ? ImVec4(boxColor) : ImVec4(lineColorTeam);
+            ImU32 borderColU32 = IM_COL32(currentColor.x * 255, currentColor.y * 255, currentColor.z * 255, 255);
+
+            if (ESPFillBox) {
+                ImU32 colBottom = IM_COL32((int)(fillBoxColor.x * 255), (int)(fillBoxColor.y * 255), (int)(fillBoxColor.z * 255), 140);
+                ImU32 colTop = IM_COL32(255, 255, 255, 60);
+                fgDrawList->AddRectFilledMultiColor(ImVec2(XBox, YBox), ImVec2(XBox + WBox, YBox + HBox), colTop, colTop, colBottom, colBottom);
+            }
+            switch (SelectedESPBoxStyle) {
+            case 1: fgDrawList->AddRect(ImVec2(XBox, YBox), ImVec2(XBox + WBox, YBox + HBox), borderColU32, 1.0f, 0, 0.8f); break;
+            case 2: fgDrawList->AddRect(ImVec2(XBox, YBox), ImVec2(XBox + WBox, YBox + HBox), borderColU32, 0.0f, 0, 0.8f); break;
+            case 3: {
+                float lW = WBox / 4.0f, lH = HBox / 4.0f;
+                fgDrawList->AddLine(ImVec2(XBox, YBox), ImVec2(XBox + lW, YBox), borderColU32, 0.8f);
+                fgDrawList->AddLine(ImVec2(XBox, YBox), ImVec2(XBox, YBox + lH), borderColU32, 0.8f);
+                fgDrawList->AddLine(ImVec2(XBox + WBox - lW, YBox), ImVec2(XBox + WBox, YBox), borderColU32, 0.8f);
+                fgDrawList->AddLine(ImVec2(XBox + WBox, YBox), ImVec2(XBox + WBox, YBox + lH), borderColU32, 0.8f);
+                fgDrawList->AddLine(ImVec2(XBox, YBox + HBox - lH), ImVec2(XBox, YBox + HBox), borderColU32, 0.8f);
+                fgDrawList->AddLine(ImVec2(XBox, YBox + HBox), ImVec2(XBox + lW, YBox + HBox), borderColU32, 0.8f);
+                fgDrawList->AddLine(ImVec2(XBox + WBox - lW, YBox + HBox), ImVec2(XBox + WBox, YBox + HBox), borderColU32, 0.8f);
+                fgDrawList->AddLine(ImVec2(XBox + WBox, YBox + HBox - lH), ImVec2(XBox + WBox, YBox + HBox), borderColU32, 0.8f);
+                break;
+            }
+            }
+            fgDrawList->PopClipRect();
+        }
+
+        if (EspWeaponsICON && !IsTeam) {
+            uint32_t weaponIDValue = zGetInfoW(entity);
+            const char* weaponIcon = zGetWIcon(weaponIDValue);
+            float scaleFactor = std::clamp(100.0f / (DistanceA + 100.0f), 0.2f, 0.7f);
+            ImVec2 weaponTextPos(x + headScreenPos.x, y + headScreenPos.y + (CornerHeight * scaleFactor * 1.4f) + 17.0f);
+            ImU32 weaponColorFinal = !isVisible ? invisibleColor : ImGui::ColorConvertFloat4ToU32(WeaponsColor);
+            zRenderWeapon(font::WeaponsIco, ImVec2(weaponTextPos.x - 6.0f, weaponTextPos.y), weaponColorFinal, false, 16, weaponIcon);
+        }
+
+        if (EspWeaponsTex && !IsTeam) {
+            uint32_t weaponIDValue = zGetInfoW(entity);
+            auto weaponName = zGetWName(weaponIDValue);
+            float scaleFactor = std::clamp(100.0f / (DistanceA + 100.0f), 0.2f, 0.7f);
+            float dynamicFontSize = 14.0f * scaleFactor;
+            ImU32 weaponTextColor = isVisible ? ImColor(WeaponsColor) : invisibleColor;
+
+            ImVec2 textSize = ImGui::GetFont()->CalcTextSizeA(dynamicFontSize, FLT_MAX, 0.0f, weaponName);
+            ImVec2 textPos(x + headScreenPos.x - (textSize.x / 2), y + headScreenPos.y + (CornerHeight * scaleFactor * 1.4f) + 9.0f);
+            fgDrawList->AddText(ImGui::GetFont(), dynamicFontSize, textPos, weaponTextColor, weaponName);
+        }
+
+        // Barras de vida (Unificadas)
+        if (ESPHealth && !IsTeam && hwndEmu) {
+            fgDrawList->PushClipRect(ImVec2(cachedClientX, cachedClientY), ImVec2(cachedClientX + cachedEmuW, cachedClientY + cachedEmuH), true);
+            float WBox = CornerWidth, HBox = CornerHeight * 1.2f;
+            float XBox = PlayerPosHead.x - (WBox / 2.0f), YBox = PlayerPosHead.y - (HBox * 0.15f);
+            float vidaPorcentaje = std::clamp(ESPHealthInt / 200.0f, 0.0f, 1.0f);
+
+            ImU32 colorU32 = vidaPorcentaje > 0.66f ? IM_COL32(0, 255, 0, 255) : (vidaPorcentaje > 0.33f ? IM_COL32(255, 165, 0, 255) : IM_COL32(255, 0, 0, 255));
+            float barX = XBox - 4.0f, barY = YBox, filledHeight = HBox * vidaPorcentaje;
+
+            fgDrawList->AddRectFilled(ImVec2(barX, barY), ImVec2(barX + 2.0f, barY + HBox), IM_COL32(0, 0, 0, 150));
+            fgDrawList->AddRectFilled(ImVec2(barX, barY + HBox - filledHeight), ImVec2(barX + 2.0f, barY + HBox), colorU32);
+
+            if (glowMode) {
+                float gY = barY + HBox - filledHeight;
+                fgDrawList->AddRectFilled(ImVec2(barX - 1, gY - 1), ImVec2(barX + 3, barY + HBox + 1), (colorU32 & 0x00FFFFFF) | (0x60 << 24), 2.0f);
+                fgDrawList->AddRectFilled(ImVec2(barX - 2, gY - 2), ImVec2(barX + 4, barY + HBox + 2), (colorU32 & 0x00FFFFFF) | (0x30 << 24), 3.0f);
+                fgDrawList->AddRectFilled(ImVec2(barX - 3, gY - 3), ImVec2(barX + 5, barY + HBox + 3), (colorU32 & 0x00FFFFFF) | (0x15 << 24), 4.0f);
+            }
+            fgDrawList->PopClipRect();
+        }
+
+        if (ESPHealthMAX && !IsTeam && hwndEmu && ESPHealthInt > 0) {
+            fgDrawList->PushClipRect(ImVec2(cachedClientX, cachedClientY), ImVec2(cachedClientX + cachedEmuW, cachedClientY + cachedEmuH), true);
+            float scaleFactor = std::clamp(100.0f / (DistanceA + 100.0f), 0.2f, 0.7f);
+            float WBox = CornerWidth * scaleFactor, HBox = CornerHeight * scaleFactor * 1.4f;
+            float barX = PlayerPosHead.x - (WBox / 2.0f), barY = PlayerPosHead.y + HBox + 3.0f;
+            float vidaPorcentaje = std::clamp(ESPHealthInt / 200.0f, 0.0f, 1.0f);
+
+            ImU32 colorU32 = vidaPorcentaje > 0.66f ? IM_COL32(0, 255, 0, 255) : (vidaPorcentaje > 0.33f ? IM_COL32(255, 165, 0, 255) : IM_COL32(255, 0, 0, 255));
+            float filledWidth = WBox * vidaPorcentaje;
+
+            fgDrawList->AddRectFilled({ barX, barY }, { barX + WBox, barY + 2.0f }, IM_COL32(0, 0, 0, 255), 0.5f);
+            if (glowMode) {
+                fgDrawList->AddRectFilled({ barX - 2, barY - 2 }, { barX + filledWidth + 2, barY + 4 }, (colorU32 & 0x00FFFFFF) | (0x60 << 24), 3.0f);
+                fgDrawList->AddRectFilled({ barX - 4, barY - 4 }, { barX + filledWidth + 4, barY + 6 }, (colorU32 & 0x00FFFFFF) | (0x30 << 24), 4.0f);
+            }
+            fgDrawList->AddRectFilled({ barX, barY }, { barX + filledWidth, barY + 2.0f }, colorU32, 0.5f);
+            fgDrawList->PopClipRect();
+        }
+
+        // Punto ESP (Esqueleto local) - Arreglado para que se actualice en tiempo real
+        if (PuntoESP) {
+            auto GetLocalBone = [&](uint32_t id) { return GetBonePos(localPlayer, id); };
+            auto W2S = [&](Vector3 world) {
+                ImVec2 s = WorldToScreenImVec2(viewMatrix, world, width, height);
+                return ImVec2(x + s.x, y + s.y);
+                };
+            ImVec2 sHead = W2S(GetLocalBone((uint32_t)Head)), sCuello = W2S(GetLocalBone((uint32_t)Spine)), sCadera = W2S(GetLocalBone((uint32_t)Hip));
+            ImVec2 sPieD = W2S(GetLocalBone((uint32_t)RightFoot)), sPieI = W2S(GetLocalBone((uint32_t)LeftFoot));
+            ImVec2 sHomD = W2S(GetLocalBone((uint32_t)RightSholder)), sCodD = W2S(GetLocalBone((uint32_t)RightElbow)), sManD = W2S(GetLocalBone((uint32_t)RightHand));
+            ImVec2 sHomI = W2S(GetLocalBone((uint32_t)LeftSholder)), sCodI = W2S(GetLocalBone((uint32_t)LeftElbow)), sManI = W2S(GetLocalBone((uint32_t)LeftHand));
+
+            std::array<std::pair<ImVec2, ImVec2>, 10> skeleton = { {
+                {sHead, sCuello}, {sCuello, sCadera}, {sCadera, sPieD}, {sCadera, sPieI},
+                {sCuello, sHomD}, {sHomD, sCodD}, {sCodD, sManD},
+                {sCuello, sHomI}, {sHomI, sCodI}, {sCodI, sManI}
+            } };
+            for (const auto& line : skeleton) {
+                fgDrawList->AddLine(line.first, line.second, IM_COL32(0, 0, 255, 200), 0.2f);
+            }
+        }
+
+        // ==============================================================================
+        // ESP Name (Glassmorphism)
+        // ==============================================================================
+        if (ESPNameZ && !IsTeam && hwndEmu) {
+            fgDrawList->PushClipRect(ImVec2(cachedClientX, cachedClientY), ImVec2(cachedClientX + cachedEmuW, cachedClientY + cachedEmuH), true);
+
+            std::string styledName = "BOT-Training";
+            uint32_t nameAddr;
+            if (ReadZ(entity + Player_Name, nameAddr) && nameAddr != 0) {
+                std::string scannedName = ReadPlayerName(nameAddr);
+                if (!scannedName.empty()) styledName = scannedName;
+            }
+
+            std::string distStr = std::to_string((int)DistanceA) + "m";
+            int randomValue = 35 + (entity % 66);
+            std::string idNumberStr = std::to_string(randomValue);
+
+            float scaleFactor = std::clamp(120.0f / (DistanceA + 80.0f), 0.5f, 1.0f);
+            float fontSize = 14.0f * scaleFactor;
+
+            ImVec2 nameSize = font::fuentezada->CalcTextSizeA(fontSize, FLT_MAX, 0.0f, styledName.c_str());
+            ImVec2 idSize = font::fuentezada->CalcTextSizeA(fontSize, FLT_MAX, 0.0f, idNumberStr.c_str());
+            ImVec2 distSize = font::fuentezada->CalcTextSizeA(fontSize, FLT_MAX, 0.0f, distStr.c_str());
+
+            float paddingX = 5.0f * scaleFactor, paddingY = 3.0f * scaleFactor;
+            float gap = 2.0f * scaleFactor, rounding = 4.0f * scaleFactor;
+
+            auto GetColorFromNumber = [](int val) -> ImU32 {
+                return IM_COL32((val * 37 + 23) % 256, (val * 73 + 11) % 256, (val * 91 + 5) % 256, 255);
+                };
+            ImU32 levelColor = GetColorFromNumber(randomValue);
+            ImU32 bgGlass = IM_COL32(25, 25, 30, 80);
+            ImU32 borderGlass = IM_COL32(255, 255, 255, 80);
+            ImU32 textColor = IM_COL32(255, 255, 255, 240);
+
+            float boxH = nameSize.y + (paddingY * 2);
+            float idBoxW = idSize.x + (paddingX * 2), distBoxW = distSize.x + (paddingX * 2), nameBoxW = nameSize.x + (paddingX * 2);
+            float totalWidth = idBoxW + gap + nameBoxW + gap + distBoxW;
+
+            ImVec2 startPos(x + headScreenPos.x - totalWidth / 2, y + headScreenPos.y - (30.0f * scaleFactor));
+
+            ImVec2 idMin = startPos;
+            ImVec2 idMax = ImVec2(idMin.x + idBoxW, idMin.y + boxH);
+            ImVec2 nameMin = ImVec2(idMax.x + gap, startPos.y);
+            ImVec2 nameMax = ImVec2(nameMin.x + nameBoxW, startPos.y + boxH);
+            ImVec2 distMin = ImVec2(nameMax.x + gap, startPos.y);
+            ImVec2 distMax = ImVec2(distMin.x + distBoxW, startPos.y + boxH);
+
+            float glowPad = 2.0f * scaleFactor;
+            ImU32 glowGlass = IM_COL32(255, 255, 255, 25);
+
+            // Glow
+            fgDrawList->AddRectFilled(ImVec2(nameMin.x - glowPad, nameMin.y - glowPad), ImVec2(nameMax.x + glowPad, nameMax.y + glowPad), glowGlass, rounding + 2);
+            fgDrawList->AddRectFilled(ImVec2(distMin.x - glowPad, distMin.y - glowPad), ImVec2(distMax.x + glowPad, distMax.y + glowPad), glowGlass, rounding + 2);
+            fgDrawList->AddRectFilled(ImVec2(idMin.x - glowPad, idMin.y - glowPad), ImVec2(idMax.x + glowPad, idMax.y + glowPad), (levelColor & 0x00FFFFFF) | (0x40 << 24), rounding + 2);
+
+            // Cajas
+            ImU32 levelGlass = (levelColor & 0x00FFFFFF) | (180 << 24);
+            fgDrawList->AddRectFilled(idMin, idMax, levelGlass, rounding);
+            fgDrawList->AddRect(idMin, idMax, borderGlass, rounding, 0, 1.0f * scaleFactor);
+
+            fgDrawList->AddRectFilled(nameMin, nameMax, bgGlass, rounding);
+            fgDrawList->AddRect(nameMin, nameMax, borderGlass, rounding, 0, 1.0f * scaleFactor);
+
+            fgDrawList->AddRectFilled(distMin, distMax, bgGlass, rounding);
+            fgDrawList->AddRect(distMin, distMax, borderGlass, rounding, 0, 1.0f * scaleFactor);
+
+            // Textos
+            fgDrawList->AddText(font::fuentezada, fontSize, ImVec2(idMin.x + paddingX, idMin.y + paddingY), textColor, idNumberStr.c_str());
+            fgDrawList->AddText(font::fuentezada, fontSize, ImVec2(nameMin.x + paddingX, nameMin.y + paddingY), textColor, styledName.c_str());
+            fgDrawList->AddText(font::fuentezada, fontSize, ImVec2(distMin.x + paddingX, distMin.y + paddingY), textColor, distStr.c_str());
+
+            fgDrawList->PopClipRect();
+        }
+    }
+
+    // ==============================================================================
+    // ESPCERANIA (Extraído fuera del bucle para evitar lag masivo O(N^2))
+    // ==============================================================================
+    if (ESPCercania) {
+        RECT rect; GetWindowRect(hdPlayerWindow, &rect);
+        ImDrawList* bgDrawList = ImGui::GetBackgroundDrawList();
+        float closestScreenDistance = FLT_MAX, closestPlayerDistance = FLT_MAX;
+        ImVec2 closestHeadScreenPos = ImVec2(0, 0);
+
+        for (int j = 0; j < entitiesCount; j++) {
+            uint32_t ent = ReadEntityEntry(entities, j);
+            if (!ent || ent == localPlayer) continue;
+
+            bool dead, team, vis;
+            ReadZ(ent + Player_IsDead, dead); if (dead) continue;
+
+            uint32_t am, av, ad;
+            if (!ReadZ(ent + AvatarManager, am) || !am) continue;
+            if (!ReadZ(am + Avatar, av) || !av) continue;
+            if (!ReadZ(av + Avatar_Data, ad) || !ad) continue;
+            ReadZ(ad + Avatar_Data_IsTeam, team); if (team) continue;
+            if (!ReadZ(av + Avatar_IsVisible, vis) || !vis) continue;
+
+            uint32_t headBone; Vector3 headPos;
+            if (!ReadZ(ent + Head, headBone) || !headBone) continue;
+            GetNodePosition(headBone, headPos);
+
+            ImVec2 hScreen = WorldToScreenImVec2(viewMatrix, headPos, rect.right - rect.left, rect.bottom - rect.top);
+            float distToCrosshair = sqrtf(powf(hScreen.x - (rect.right - rect.left) / 2.0f, 2) + powf(hScreen.y - (rect.bottom - rect.top) / 2.0f, 2));
+
+            uint32_t localHeadBone; Vector3 localHeadPos;
+            ReadZ(localPlayer + Head, localHeadBone); GetNodePosition(localHeadBone, localHeadPos);
+            float distToPlayer = Vector3::Distance(localHeadPos, headPos);
+
+            if (distToCrosshair < closestScreenDistance || (distToCrosshair == closestScreenDistance && distToPlayer < closestPlayerDistance)) {
+                closestScreenDistance = distToCrosshair;
+                closestPlayerDistance = distToPlayer;
+                closestHeadScreenPos = ImVec2(rect.left + hScreen.x, rect.top + hScreen.y);
+            }
+        }
+        if (closestScreenDistance < FLT_MAX) {
+            bgDrawList->AddLine(ImVec2(rect.left + (rect.right - rect.left) / 2, rect.top + (rect.bottom - rect.top) / 2), closestHeadScreenPos, ImColor(lineaverdexdddd), 0.8f);
+        }
+    }
+
+
+
+        if (ShowFov)
+        {
+            RECT rect;
+            GetWindowRect(hwndEmul, &rect);
+            int x = rect.left;
+            int y = rect.top;
+            int width = rect.right - rect.left;
+            int height = rect.bottom - rect.top;
+            ImVec2 fovCenter = ImVec2(x + width / 2, y + height / 2);
+            ImDrawList* draw = ImGui::GetBackgroundDrawList();
+            draw->PushClipRect(ImVec2(x, y), ImVec2(x + width, y + height), true);
+            if (rgbMode) {
+                DrawAnimatedRainbowFOVWithGlow(fovCenter, FovAll, 1.f, 0.f, 100, 0.0f);
+            }
+            else {
+                ImU32 color = ImGui::GetColorU32(ColorFov);
+                draw->AddCircle(fovCenter, FovAll, color, 100, 1.f);
+            }
+
+            const char* titleText = cheat_name;
+            ImVec2 textSize = ImGui::CalcTextSize(titleText);
+            ImVec2 textPos = ImVec2(fovCenter.x - textSize.x / 2.0f, fovCenter.y - FovAll - textSize.y - 8.0f);
+            ImU32 outlineColor = IM_COL32(0, 0, 0, 255);
+            ImU32 textColor = IM_COL32(255, 255, 255, 255);
+            for (int ox = -1; ox <= 1; ++ox) for (int oy = -1; oy <= 1; ++oy) if (ox != 0 || oy != 0) draw->AddText(ImVec2(textPos.x + ox, textPos.y + oy), outlineColor, titleText);
+            draw->AddText(textPos, textColor, titleText);
+            draw->PopClipRect();
+
+        }
+
+
+        if (AimbotRotation && !IsTeam && !AimSafeOn)
+        {
+            static HWND hwndEmulator = nullptr;
+            if (!hwndEmulator || !IsWindow(hwndEmulator)) {
+                hwndEmulator = FindRenderWindow();
+            }
+
+            if (!hwndEmulator) return;
+
+            RECT clientRect;
+            POINT screenPos = { 0, 0 };
+            GetClientRect(hwndEmulator, &clientRect);
+            ClientToScreen(hwndEmulator, &screenPos);
+
+            int emulatorWidth = clientRect.right;
+            int emulatorHeight = clientRect.bottom;
+            int clientX = screenPos.x;
+            int clientY = screenPos.y;
+
+            auto drawList = ImGui::GetForegroundDrawList();
+            ImVec2 screenCenter(emulatorWidth / 2.0f, emulatorHeight / 2.0f);
+            ImVec2 adjustedScreenCenter = ImVec2(clientX + screenCenter.x, clientY + screenCenter.y);
+
+            // VARIABLES PARA ENCONTRAR EL MEJOR OBJETIVO
+            float closestDistance = FLT_MAX;
+            ImVec2 bestTargetPos = ImVec2(0, 0);
+            Vector3 bestBoneWorld;
+            bool targetInFov = false;
+
+            // BUSCAR EL OBJETIVO MÁS CERCANO DENTRO DEL FOV
+            for (int i = 0; i < entitiesCount; ++i) {
+
+
+                uint32_t entry = entities + (i * 0x10);
+
+                int hash = 0;
+                ReadZ(entry + 0x0, hash);
+                if (hash < 0) continue;
+
+                uint32_t entity = 0;
+                ReadZ(entry + 0x0C, entity);
+                if (entity == 0) continue;
+                if (entity == localPlayer) continue;
+
+                bool isVisible = false, isTeam = false, isDead = false, isKnocked = false;
+                uint32_t avatarManager, avatar, avatarData;
+
+                if (ReadZ(entity + AvatarManager, avatarManager) &&
+                    ReadZ(avatarManager + Avatar, avatar) &&
+                    ReadZ(avatar + Avatar_Data, avatarData)) {
+                    ReadZ(avatar + Avatar_IsVisible, isVisible);
+                    ReadZ(avatarData + Avatar_Data_IsTeam, isTeam);
+                }
+
+                // LEER ESTADO DEL ENEMIGO
+                ReadZ(entity + Player_IsDead, isDead);
+
+                uint32_t shadowBase = 0;
+                if (ReadZ(entity + Player_ShadowBase, shadowBase) && shadowBase != 0) {
+                    int pose;
+                    if (ReadZ(shadowBase + XPose, pose) && pose == 8)
+                        isKnocked = true;
+                }
+
+                // Filtrar enemigos no válidos
+                if (isKnocked || isDead || !isVisible || isTeam) continue;
+
+                // OBTENER EL BONE SELECCIONADO
+                uint32_t selectedBone;
+                Vector3 bonePos;
+
+                switch (rotation_combo)
+                {
+                case 0: // Cabeza
+                    if (!ReadZ(entity + Head, selectedBone)) continue;
+                    break;
+                case 1: // Columna/Cuello
+                    if (!ReadZ(entity + Spine, selectedBone)) continue;
+                    break;
+                case 2: // Cadera
+                    if (!ReadZ(entity + Hip, selectedBone)) continue;
+                    break;
+                }
+
+                if (!GetNodePosition(selectedBone, bonePos)) continue;
+
+                // CALCULAR DISTANCIA Y FILTRAR POR DISTANCIA MÁXIMA
+                float distanceToPlayer = Vector3::Distance(mainPos, bonePos);
+                if (distanceToPlayer > DistanceRotation) continue;
+
+                // Convertir a posición en pantalla
+                ImVec2 targetPos = WorldToScreenImVec2(viewMatrix, bonePos, emulatorWidth, emulatorHeight);
+                bool isOnScreen = targetPos.x > 0 && targetPos.y > 0 && targetPos.x < emulatorWidth && targetPos.y < emulatorHeight;
+
+                if (!isOnScreen) continue;
+
+                // Calcular distancia al centro del FOV
+                float dx = targetPos.x - screenCenter.x;
+                float dy = targetPos.y - screenCenter.y;
+                float distanceToCrosshair = sqrtf(dx * dx + dy * dy);
+
+                // Verificar si está dentro del FOV
+                bool isInsideFov = (distanceToCrosshair <= FovAll);
+
+                if (isInsideFov) {
+                    targetInFov = true;
+
+                    // Seleccionar el objetivo más cercano al centro del FOV
+                    if (distanceToCrosshair < closestDistance) {
+                        closestDistance = distanceToCrosshair;
+                        bestTargetPos = ImVec2(clientX + targetPos.x, clientY + targetPos.y);
+                        bestBoneWorld = bonePos;
+                    }
+                }
+            }
+
+            
+
+            // DIBUJAR LÍNEA DE PREDICCIÓN SOLO AL MEJOR OBJETIVO
+            if (targetInFov && closestDistance < FLT_MAX)
+            {
+                drawList->AddLine(adjustedScreenCenter, bestTargetPos, ImColor(lineaverdexdddd), 1.5f);
+            }
+
+            // LEER SI ESTÁ DISPARANDO
+            bool isFiring = false;
+            ReadZ(localPlayer + isFiringOffset, isFiring);
+
+            // DETECTAR DISPARO REAL
+            static std::chrono::steady_clock::time_point aimingStartTime;
+            static bool wasAiming = false;
+            static bool isActuallyFiring = false;
+
+            if (isFiring && !wasAiming) {
+                aimingStartTime = std::chrono::steady_clock::now();
+                wasAiming = true;
+                isActuallyFiring = false;
+            }
+            else if (!isFiring) {
+                wasAiming = false;
+                isActuallyFiring = false;
+            }
+            else if (wasAiming && isFiring) {
+                auto now = std::chrono::steady_clock::now();
+                auto aimingDuration = std::chrono::duration_cast<std::chrono::milliseconds>(now - aimingStartTime).count();
+                if (aimingDuration > 150) {
+                    isActuallyFiring = true;
+                }
+            }
+
+            // APLICAR AIMBOT SOLO AL MEJOR OBJETIVO CUANDO ES DISPARO REAL
+            if (isActuallyFiring && targetInFov && closestDistance < FLT_MAX)
+            {
+                // Aplicar el aimbot directo al bone seleccionado del objetivo
+                auto aimRotation = AimBZv2::GetRotationToLocation(bestBoneWorld, 0.0f, mainPos);
+                WriteZ(localPlayer + AimRotation, aimRotation);
+
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            }
+        }
+        if (ScopeOffset && !IsTeam)
+        {
+            static HWND hwndEmulator = nullptr;
+            if (!hwndEmulator || !IsWindow(hwndEmulator)) { hwndEmulator = FindRenderWindow(); }
+            if (!hwndEmulator) return; RECT clientRect; POINT screenPos = { 0, 0 };
+            GetClientRect(hwndEmulator, &clientRect); ClientToScreen(hwndEmulator, &screenPos);
+            int emulatorWidth = clientRect.right; int emulatorHeight = clientRect.bottom;
+            int clientX = screenPos.x; int clientY = screenPos.y;
+            auto drawList = ImGui::GetForegroundDrawList();
+            ImVec2 screenCenter(emulatorWidth / 2.0f, emulatorHeight / 2.0f);
+            ImVec2 adjustedScreenCenter = ImVec2(clientX + screenCenter.x, clientY + screenCenter.y);
+            float closestDistance = FLT_MAX; ImVec2 bestTargetPos = ImVec2(0, 0);
+            Vector3 bestBoneWorld; bool targetInFov = false;
+            for (int i = 0; i < entitiesCount; ++i) {
+                uint32_t entity = ReadEntityEntry(entities, i);
+                if (entity == 0 || entity == localPlayer) continue;
+                bool isVisible = false, isTeam = false, isDead = false, isKnocked = false;
+                uint32_t avatarManager, avatar, avatarData;
+                if (ReadZ(entity + AvatarManager, avatarManager) &&
+                    ReadZ(avatarManager + Avatar, avatar) &&
+                    ReadZ(avatar + Avatar_Data, avatarData)) {
+                    ReadZ(avatar + Avatar_IsVisible, isVisible);
+                    ReadZ(avatarData + Avatar_Data_IsTeam, isTeam);
+                }
+                ReadZ(entity + Player_IsDead, isDead);
+                uint32_t shadowBase = 0;
+                if (ReadZ(entity + Player_ShadowBase, shadowBase) && shadowBase != 0) {
+                    int pose; if (ReadZ(shadowBase + XPose, pose) && pose == 8)isKnocked = true;
+                }
+                if (isKnocked || isDead || !isVisible || isTeam) continue;
+                uint32_t selectedBone; Vector3 bonePos;
+                if (!ReadZ(entity + Hip, selectedBone)) continue;
+                if (!GetNodePosition(selectedBone, bonePos)) continue;
+                float distanceToPlayer = Vector3::Distance(mainPos, bonePos);
+                if (distanceToPlayer > DistanceRotation) continue;
+                ImVec2 targetPos = WorldToScreenImVec2(viewMatrix, bonePos, emulatorWidth, emulatorHeight);
+                bool isOnScreen = targetPos.x > 0 && targetPos.y > 0 && targetPos.x < emulatorWidth && targetPos.y < emulatorHeight;
+                if (!isOnScreen) continue; float dx = targetPos.x - screenCenter.x; float dy = targetPos.y - screenCenter.y;
+                float distanceToCrosshair = sqrtf(dx * dx + dy * dy);
+                bool isInsideFov = (distanceToCrosshair <= FovAll);
+                if (isInsideFov) {
+                    targetInFov = true;
+                    if (distanceToCrosshair < closestDistance) {
+                        closestDistance = distanceToCrosshair;
+                        bestTargetPos = ImVec2(clientX + targetPos.x, clientY + targetPos.y);
+                        bestBoneWorld = bonePos;
+                    }
+                }
+            }
+            if (ShowFov)
+            {
+                RECT rect;
+                GetWindowRect(hwndEmul, &rect);
+                int x = rect.left;
+                int y = rect.top;
+                int width = rect.right - rect.left;
+                int height = rect.bottom - rect.top;
+                ImVec2 fovCenter = ImVec2(x + width / 2, y + height / 2);
+                ImDrawList* draw = ImGui::GetBackgroundDrawList();
+                draw->PushClipRect(ImVec2(x, y), ImVec2(x + width, y + height), true);
+                if (rgbMode) { DrawAnimatedRainbowFOVWithGlow(fovCenter, FovAll, 1.f, 0.f, 100, 0.0f); }
+                else { ImU32 color = ImGui::GetColorU32(ColorFov); draw->AddCircle(fovCenter, FovAll, color, 100, 1.f); }
+                const char* cheat_name2 = " "; const char* titleText = cheat_name2;
+                ImVec2 textSize = ImGui::CalcTextSize(titleText);
+                ImVec2 textPos = ImVec2(fovCenter.x - textSize.x / 2.0f, fovCenter.y - FovAll - textSize.y - 8.0f);
+                ImU32 outlineColor = IM_COL32(0, 0, 0, 255); ImU32 textColor = IM_COL32(255, 255, 255, 255);
+                for (int ox = -1; ox <= 1; ++ox) for (int oy = -1; oy <= 1; ++oy) if (ox != 0 || oy != 0) draw->AddText(ImVec2(textPos.x + ox, textPos.y + oy), outlineColor, titleText);
+                draw->AddText(textPos, textColor, titleText); draw->PopClipRect();
+            }
+            if (targetInFov && closestDistance < FLT_MAX)
+            {
+                drawList->AddLine(adjustedScreenCenter, bestTargetPos, ImColor(lineaverdexdddd), 1.5f);
+            }
+            bool isFiring = false;
+            ReadZ(localPlayer + isFiringOffset, isFiring);
+            static std::chrono::steady_clock::time_point aimingStartTime;
+            static bool wasAiming = false; static bool isActuallyFiring = false;
+            if (isFiring && !wasAiming) { aimingStartTime = std::chrono::steady_clock::now(); wasAiming = true; isActuallyFiring = false; }
+            else if (!isFiring) { wasAiming = false; isActuallyFiring = false; }
+            else if (wasAiming && isFiring) {
+                auto now = std::chrono::steady_clock::now(); auto aimingDuration = std::chrono::duration_cast<std::chrono::milliseconds>(now - aimingStartTime).count();
+                if (aimingDuration > 150) { isActuallyFiring = true; }
+            }
+            if (isActuallyFiring && targetInFov && closestDistance < FLT_MAX)
+            {
+                auto aimRotation = AimBZv2::GetRotationToLocation(bestBoneWorld, 0.0f, mainPos); WriteZ(localPlayer + AimRotation, aimRotation);
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            }
+        }
+        if (AimbotPlayerX && !IsTeam)
+        {
+            ImVec2 screenCenter(g_windowWidth / 2, g_windowHeight / 2);
+            POINT middlePos;
+
+            static std::unordered_map<uint32_t, float> originalYStored;
+            static std::unordered_map<uint32_t, float> originalXStored;
+            static auto lastFireTime = std::chrono::steady_clock::now();
+
+            if (localPlayer == 0 || entities == 0 || entitiesCount <= 0)
+                return;
+
+            float UpPlayerAltureAuto = 0.0f;
+            float RightLeftPlayerPositionAuto = 0.0f;
+
+            if (AimPrediction == true && !IsTeam)
+            {
+                static HWND hwndEmulator = nullptr;
+                if (!hwndEmulator || !IsWindow(hwndEmulator))
+                    hwndEmulator = FindRenderWindow();
+
+                if (!hwndEmulator) return;
+
+                RECT clientRect;
+                POINT screenPos = { 0, 0 };
+                GetClientRect(hwndEmulator, &clientRect);
+                ClientToScreen(hwndEmulator, &screenPos);
+
+                int emulatorWidth = clientRect.right;
+                int emulatorHeight = clientRect.bottom;
+                int clientX = screenPos.x;
+                int clientY = screenPos.y;
+
+                float closestScreenDistance = FLT_MAX;
+                float closestPlayerDistance = FLT_MAX;
+                ImVec2 closestHeadScreenPos = ImVec2(0, 0);
+                Vector3 localPlayerHeadV3 = bonePositions.Cabeza;
+
+                for (int i = 0; i < entitiesCount; i++)
+                {
+                    uint32_t entity = ReadEntityEntry(entities, 0);
+                    if (entity == 0 || entity == localPlayer)
+                        continue;
+
+                    bool isVisible = false, isTeam = false, isDead = false;
+                    uint32_t avatarManager, avatar, avatarData;
+
+                    if (ReadZ(entity + AvatarManager, avatarManager) &&
+                        ReadZ(avatarManager + Avatar, avatar) &&
+                        ReadZ(avatar + Avatar_Data, avatarData))
+                    {
+                        ReadZ(avatar + Avatar_IsVisible, isVisible);
+                        ReadZ(avatarData + Avatar_Data_IsTeam, isTeam);
+                    }
+
+                    if (isKnocked) continue;
+                    if (isDead) continue;
+
+                    uint32_t headBone;
+                    if (!ReadZ(entity + Head, headBone)) continue;
+
+                    Vector3 headV3;
+                    if (!GetNodePosition(headBone, headV3)) continue;
+
+                    Vector3 predictedHead = headV3;
+                    if (auto it = enemiesSunk.find(entity); it != enemiesSunk.end())
+                    {
+                        const Vector3& velocity = it->second;
+                        predictedHead = headV3 + velocity * 0.25f;
+                    }
+
+                    float distanceToPlayer = Vector3::Distance(localPlayerHeadV3, headV3);
+                    ImVec2 headScreenPos = WorldToScreenImVec2(viewMatrix, predictedHead, width, height);
+                    if (headScreenPos.x <= 0 || headScreenPos.y <= 0)
+                        continue;
+
+                    float screenCenterX = width / 2.0f;
+                    float screenCenterY = height / 2.0f;
+                    float distanceToCrosshair = sqrtf(pow(headScreenPos.x - screenCenterX, 2) + pow(headScreenPos.y - screenCenterY, 2));
+
+                    if (distanceToCrosshair > RadioMagnet)
+                        continue;
+
+                    if (distanceToCrosshair < closestScreenDistance ||
+                        (distanceToCrosshair == closestScreenDistance && distanceToPlayer < closestPlayerDistance))
+                    {
+                        closestScreenDistance = distanceToCrosshair;
+                        closestPlayerDistance = distanceToPlayer;
+                        closestHeadScreenPos = ImVec2(headScreenPos.x, headScreenPos.y);
+                    }
+                }
+
+                if (closestScreenDistance < FLT_MAX)
+                {
+                    float screenCenterX = width / 2.0f;
+                    float screenCenterY = height / 2.0f;
+
+                    float deltaX = closestHeadScreenPos.x - screenCenterX;
+                    float deltaY = closestHeadScreenPos.y - screenCenterY;
+
+                    constexpr float scaleFactor = 0.05f;
+
+                    RightLeftPlayerPositionAuto = -deltaX * scaleFactor;
+                    UpPlayerAltureAuto = -deltaY * scaleFactor;
+                }
+            }
+        }
+        
+        if (TeleportMarkk && !IsTeam)
+        {
+            uint32_t localRootBonePtr;
+            if (!ReadZ(localPlayer + Root, localRootBonePtr))
+                return;
+            uint32_t baseGameFacade;
+            if (!ReadZ(Il2Cpp + InitBase, baseGameFacade) || baseGameFacade == 0)
+                return;
+            uint32_t gameFacadePtr;
+            if (!ReadZ(baseGameFacade, gameFacadePtr) || gameFacadePtr == 0)
+                return;
+            uint32_t staticGameFacade;
+            if (!ReadZ(gameFacadePtr + StaticClass, staticGameFacade) || staticGameFacade == 0)
+                return;
+            uint32_t _1;
+            ReadZ(staticGameFacade, _1);
+            uint32_t _2;
+            ReadZ(_1 + 0x8, _2);
+            uint32_t _3;
+            ReadZ(_2 + 0x1E4, _3);
+            uint32_t _4;
+            ReadZ(_3 + 0x50, _4);
+            uint32_t _5;
+            ReadZ(_4 + 0x88, _5);
+            Vector3 markPos;
+            if (!ReadZ(_5 + 0x54, markPos))
+                return;
+            if (markPos.x == 0 && markPos.y == 0 && markPos.z == 0)
+                return;
+            uint32_t localTransformValue;
+            if (!ReadZ(localRootBonePtr + 0x8, localTransformValue))
+                return;
+            uint32_t localTransformObjPtr;
+            if (!ReadZ(localTransformValue + 0x8, localTransformObjPtr))
+                return;
+            uint32_t localMatrixValue;
+            if (!ReadZ(localTransformObjPtr + 0x20, localMatrixValue))
+                return;
+            Vector3 currentPos;
+            if (!GetNodePosition(localRootBonePtr, currentPos))
+                return;
+            if (IgnoreAlture)
+            {
+                markPos.y = currentPos.y;
+            }
+            WriteZ<Vector3>(localMatrixValue + 0x60, markPos);
+        }
+
+        if (TpBaseCheck && !IsTeam)
+        {
+            float closestDistance = FLT_MAX;
+            uint32_t bestEnemy = 0;
+            Vector3 bestEnemyPos;
+            uint32_t localRootBonePtr;
+            if (ReadZ(localPlayer + Root, localRootBonePtr))
+            {
+                Vector3 localRootPos;
+                if (GetNodePosition(localRootBonePtr, localRootPos))
+                {
+                    uint32_t entity = ReadEntityEntry(entities, i);
+                    if (entity != 0)
+                    {
+                        bool isDead = false;
+                        if (ReadZ(entity + Player_IsDead, isDead) && !isDead)
+                        {
+                            uint32_t targetBoneOffset;
+                            if (TpSelection == 0) targetBoneOffset = Head;
+                            else if (TpSelection == 1) targetBoneOffset = Spine;
+                            else if (TpSelection == 2) targetBoneOffset = Root;
+                            uint32_t enemyTargetBonePtr;
+                            if (ReadZ(entity + targetBoneOffset, enemyTargetBonePtr))
+                            {
+                                Vector3 enemyPos;
+                                if (GetNodePosition(enemyTargetBonePtr, enemyPos))
+                                {
+                                    float playerDistance = Vector3::Distance(localRootPos, enemyPos);
+
+                                    if (playerDistance <= TpDistance && playerDistance < closestDistance)
+                                    {
+                                        closestDistance = playerDistance;
+                                        bestEnemy = entity;
+                                        bestEnemyPos = enemyPos;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (bestEnemy != 0)
+                    {
+                        uint32_t localTransformValue;
+                        if (ReadZ(localRootBonePtr + 0x8, localTransformValue))
+                        {
+                            uint32_t localTransformObjPtr;
+                            if (ReadZ(localTransformValue + 0x8, localTransformObjPtr))
+                            {
+                                uint32_t localMatrixValue;
+                                if (ReadZ(localTransformObjPtr + 0x20, localMatrixValue))
+                                {
+                                    WriteZ<Vector3>(localMatrixValue + 0x60, bestEnemyPos);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (TeleportBase && !IsTeam) {
+            float closestDistance = FLT_MAX;
+            uint32_t bestEnemy = 0;
+            Vector3 bestEnemyPos;
+            uint32_t localRootBonePtr;
+            detectedPlayers.clear();
+            if (ReadZ(localPlayer + Root, localRootBonePtr)) {
+                Vector3 localRootPos;
+                if (GetNodePosition(localRootBonePtr, localRootPos)) {
+                    for (int i = 0; i < entitiesCount; i++) {
+                        uint32_t entity = ReadEntityEntry(entities, i);
+                        if (entity == 0) continue;
+                        if (entity == localPlayer) continue;
+                        bool isDead = false;
+                        if (!ReadZ(entity + Player_IsDead, isDead) || isDead) continue;
+                        uint32_t enemyRootBonePtr;
+                        if (ReadZ(entity + Root, enemyRootBonePtr)) {
+                            Vector3 enemyPos;
+                            if (GetNodePosition(enemyRootBonePtr, enemyPos)) {
+                                float playerDistance = Vector3::Distance(localRootPos, enemyPos);
+                                std::string currentName = "Unknown";
+                                uint32_t nameAddr;
+                                if (ReadZ(entity + Player_Name, nameAddr)) {
+                                    currentName = ReadPlayerName(nameAddr);
+                                    if (currentName.empty()) currentName = "Unknown";
+                                }
+                                if (detectedPlayers.size() < 10) {
+                                    detectedPlayers.push_back({ entity, currentName, playerDistance });
+                                }
+                                if (selectedEntity != 0) {
+                                    if (entity == selectedEntity) {
+                                        bestEnemy = entity;
+                                        bestEnemyPos = enemyPos;
+                                        selectedDist = playerDistance;
+                                    }
+                                }
+                                else {
+                                    if (playerDistance < closestDistance && playerDistance <= TpDistance) {
+                                        closestDistance = playerDistance;
+                                        bestEnemy = entity;
+                                        bestEnemyPos = enemyPos;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (bestEnemy != 0) {
+                        uint32_t localTransformValue;
+                        if (ReadZ(localRootBonePtr + 0x8, localTransformValue)) {
+                            uint32_t localTransformObjPtr;
+                            if (ReadZ(localTransformValue + 0x8, localTransformObjPtr)) {
+                                uint32_t localMatrixValue;
+                                if (ReadZ(localTransformObjPtr + 0x20, localMatrixValue)) {
+                                    WriteZ<Vector3>(localMatrixValue + 0x60, bestEnemyPos);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (bTeleportEnabled && SelectedTeleport != -1 && localPlayer != 0)
+        {
+            Vector3 teleportPos;
+            switch (SelectedTeleport)
+            {
+            case 0:  teleportPos = { 663.7f, 75.2f, 76.3f }; break;     // Peak
+            case 1:  teleportPos = { 217.8f, 11.9f, -102.2f }; break;   // Clock Tower
+            case 2:  teleportPos = { 893.9f, 54.7f, 501.8f }; break;    // Mill
+            case 3:  teleportPos = { -16.1f, -0.3f, 64.2f }; break;     // Hangar
+            case 4:  teleportPos = { 1181.9f, 5.1f, -404.2f }; break;   // Sentosa
+            case 5:  teleportPos = { -147.9f, 32.2f, 398.6f }; break;   // Observatory
+            case 6:  teleportPos = { 652.4f, 24.9f, -272.3f }; break;   // Pochinok
+            case 7:  teleportPos = { 417.1f, 10.8f, 506.6f }; break;    // Plantation
+            case 8:  teleportPos = { 433.3f, 15.8f, -214.0f }; break;   // Factory
+            case 9:  teleportPos = { 729.8f, 17.1f, 543.3f }; break;    // Riverside
+            case 10: teleportPos = { 65.0f, 9.8f, 656.5f }; break;      // Bullseye
+            case 11: teleportPos = { -18.584f, 8.401f, 521.036f }; break;// Graveyard
+            case 12: teleportPos = { 434.738f, 18.997f, 198.089f }; break;// Bimasakti Strip
+            case 13: teleportPos = { 174.9f, 1.9f, 370.1f }; break;     // Katulistiwa
+            case 14: teleportPos = { 949.6f, 19.9f, -42.2f }; break;    // Kota Tua
+            case 15: teleportPos = { 516.8f, 24.7f, -535.1f }; break;   // Mars Electric
+            case 16: teleportPos = { 1297.6f, -0.0f, 84.8f }; break;    // Cape Town
+            case 17: teleportPos = { 293.496f, 9.229f, 738.235f }; break;// Shipyard
+            case 18: teleportPos = { 1119.7f, 17.7f, 292.0f }; break;   // Keraton
+            case 19: teleportPos = { -150.547f, -13.588f, -289.385f }; break; // Rim Nam
+            default: bTeleportEnabled = false; break; // Seguridad
+            }
+
+            if (bTeleportEnabled)
+            {
+                uint32_t localRootBonePtr;
+                if (ReadZ(localPlayer + Root, localRootBonePtr))
+                {
+                    uint32_t localTransformValue;
+                    if (ReadZ(localRootBonePtr + 0x8, localTransformValue))
+                    {
+                        uint32_t localTransformObjPtr;
+                        if (ReadZ(localTransformValue + 0x8, localTransformObjPtr))
+                        {
+                            uint32_t localMatrixValue;
+                            if (ReadZ(localTransformObjPtr + 0x20, localMatrixValue))
+                            {
+                                WriteZ<Vector3>(localMatrixValue + 0x60, teleportPos);
+                                bTeleportEnabled = false;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+       
+
+        if (UpCheck && !IsTeam)
+        {
+            uintptr_t bestTarget = 0;
+            float closestDistance = FLT_MAX;
+            {
+                uint32_t entry = entities;
+
+                int hash = 0;
+                ReadZ(entry + 0x0, hash);
+                if (hash < 0) return;
+
+                uint32_t entity = 0;
+                ReadZ(entry + 0x0C, entity);
+                if (entity == 0) return;
+                if (entity == localPlayer) return;
+
+                bool isDead = false;
+                if (ReadZ(entity + Player_IsDead, isDead) && isDead) return;
+                bool isKnocked = false;
+                uint32_t shadowBase;
+                if (ReadZ(entity + Player_ShadowBase, shadowBase) && shadowBase)
+                {
+                    int xpose;
+                    if (ReadZ(shadowBase + XPose, xpose) && xpose == 8) isKnocked = true;
+                }
+                if (isKnocked) return;
+                uint32_t enemyRootBonePtr;
+                if (!ReadZ(entity + Root, enemyRootBonePtr)) return;
+                Vector3 enemyRootPos;
+                if (!GetNodePosition(enemyRootBonePtr, enemyRootPos)) return;
+                float playerDistance = Vector3::Distance(mainPos, enemyRootPos);
+                if (playerDistance > 100.0f) return;
+                if (playerDistance < closestDistance)
+                {
+                    closestDistance = playerDistance;
+                    bestTarget = entity;
+                }
+            }
+            if (bestTarget != 0)
+            {
+                uint32_t enemyRootBonePtr;
+                if (ReadZ(bestTarget + Root, enemyRootBonePtr))
+                {
+                    uint32_t enemyTransformValue;
+                    if (ReadZ(enemyRootBonePtr + 0x8, enemyTransformValue))
+                    {
+                        uint32_t enemyTransformObjPtr;
+                        if (ReadZ(enemyTransformValue + 0x8, enemyTransformObjPtr))
+                        {
+                            uint32_t enemyMatrixValue;
+                            if (ReadZ(enemyTransformObjPtr + 0x20, enemyMatrixValue))
+                            {
+                                Vector3 currentPos;
+                                if (ReadZ<Vector3>(enemyMatrixValue + 0x60, currentPos))
+                                {
+                                    Vector3 upPos = currentPos + Vector3(0, UpX, 0);
+                                    float targetHeight = mainPos.y + UpX;
+                                    float deltaY = currentPos.y - mainPos.y;
+
+                                    if (deltaY < (UpX * 0.2f))
+                                    {
+                                        Vector3 newPos = currentPos;
+                                        newPos.y = mainPos.y + UpX;
+                                        WriteZ<Vector3>(enemyMatrixValue + 0x60, newPos);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (enemyTeleport && !IsTeam)
+        {
+            float closestDistance = FLT_MAX;
+            uint32_t bestEnemy = 4;
+            Vector3 localRootPos;
+            uint32_t localRootBonePtr;
+            if (ReadZ(localPlayer + Root, localRootBonePtr) && GetNodePosition(localRootBonePtr, localRootPos))
+            {
+                uint32_t localHeadBonePtr;
+                Vector3 localHeadPos;
+
+                if (ReadZ(localPlayer + Head, localHeadBonePtr) && GetNodePosition(localHeadBonePtr, localHeadPos))
+                {
+                    Vector3 forwardDir = Vector3::Normalized(Vector3(localHeadPos.x, 0, localHeadPos.z) - Vector3(localRootPos.x, 0, localRootPos.z));
+                    Vector3 rightDir = Vector3::Normalized(Vector3(forwardDir.z, 0, -forwardDir.x));
+                    Vector3 offsetPos = localRootPos + forwardDir * enemydistancechupa + rightDir * enemysidechupa;
+                    uint32_t entity = ReadEntityEntry(entities, 0);
+                    if (!entity) return;
+                    bool isDead = false;
+                    if (!ReadZ(entity + Player_IsDead, isDead) || isDead) return;
+                    uint32_t enemyRootBonePtr;
+                    if (ReadZ(entity + Root, enemyRootBonePtr))
+                    {
+                        Vector3 enemyPos;
+                        if (GetNodePosition(enemyRootBonePtr, enemyPos))
+                        {
+                            float playerDistance = Vector3::Distance(localRootPos, enemyPos);
+                            if (playerDistance > enemyplayerdistance) return;
+
+                            if (playerDistance < closestDistance)
+                            {
+                                closestDistance = playerDistance;
+                                bestEnemy = entity;
+                            }
+                        }
+                    }
+                    static Vector3 lastOffsetPos = Vector3::Zero();
+                    if (bestEnemy != 0)
+                    {
+                        uint32_t enemyRootBonePtr = 0;
+                        if (ReadZ(bestEnemy + Root, enemyRootBonePtr) && enemyRootBonePtr != 0)
+                        {
+                            uint32_t enemyTransformValue = 0;
+                            if (ReadZ(enemyRootBonePtr + 0x8, enemyTransformValue) && enemyTransformValue != 0)
+                            {
+                                uint32_t enemyTransformObjPtr = 0;
+                                if (ReadZ(enemyTransformValue + 0x8, enemyTransformObjPtr) && enemyTransformObjPtr != 0)
+                                {
+                                    uint32_t enemyMatrixValue = 0;
+                                    if (ReadZ(enemyTransformObjPtr + 0x20, enemyMatrixValue) && enemyMatrixValue != 0)
+                                    {
+                                        Vector3 currentPos;
+                                        if (ReadZ<Vector3>(enemyMatrixValue + 0x60, currentPos))
+                                        {
+                                            if (Vector3::Distance(currentPos, offsetPos) > 0.01f)
+                                            {
+                                                WriteZ<Vector3>(enemyMatrixValue + 0x60, offsetPos);
+                                                lastOffsetPos = offsetPos;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+
+
+        static int lastMatchStatus1 = -1;
+        if (SilentHookG) {
+            if (matchStatus != lastMatchStatus1) {
+                lastMatchStatus1 = matchStatus;
+
+                if (matchStatus == 1) {
+                    SilentHook = true;
+                }
+                else {
+                    SilentHook = false;
+                }
+            }
+        }
+        else {
+            if (lastMatchStatus1 != -1) {
+                SilentHook = false;
+                lastMatchStatus1 = -1;
+            }
+        }
+
+
+        if (UnderPlayerrr)
+        {
+            uint32_t localRootBonePtr;
+            Vector3 localRootPos;
+
+            
+            if (ReadZ(localPlayer + Root, localRootBonePtr) && GetNodePosition(localRootBonePtr, localRootPos))
+            {
+                uint32_t localHeadBonePtr;
+                Vector3 localHeadPos;
+
+                if (ReadZ(localPlayer + Head, localHeadBonePtr) && GetNodePosition(localHeadBonePtr, localHeadPos))
+                {
+                   
+                    Vector3 forwardDir = Vector3::Normalized(Vector3(localHeadPos.x, 0, localHeadPos.z) - Vector3(localRootPos.x, 0, localRootPos.z));
+                    Vector3 rightDir = Vector3::Normalized(Vector3(forwardDir.x, 0, -forwardDir.x));
+
+                   
+                    float teleportDownDistance = 0.7f;
+                    static bool isFrozen = false;
+                    static Vector3 frozenPos = Vector3::Zero();
+
+                    float t1s;
+                    float t2s;
+                  
+                    uint32_t t1 = 0, t2 = 0, matrixPtr = 0;
+                    if (!ReadZ(localRootBonePtr + 0x8, t1) || t1s == 0) return;
+                    if (!ReadZ(t1 + 0x8, t2) || t2s == 0) return;
+                    if (!ReadZ(t2 + 0x20, matrixPtr) || matrixPtr == 0) return;
+
+                
+                    Vector3 currentPos;
+                    if (!ReadZ<Vector3>(matrixPtr + 0x60, currentPos)) return;
+
+                    if (!isFrozen)
+                    {
+                        
+                        Vector3 newPos = currentPos;
+                        newPos.y -= teleportDownDistance;
+
+                       
+                        for (int i = 0; i < 50; i++)
+                        {
+                            WriteZ<Vector3>(matrixPtr + 0x60, newPos);
+                            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                        }
+
+                        frozenPos = newPos;
+                        isFrozen = true;
+                    }
+                    else
+                    {
+                      
+                        Vector3 posNow;
+                        if (ReadZ<Vector3>(matrixPtr + 0x60, posNow))
+                        {
+                            float delta = Vector3::Distance(posNow, frozenPos);
+                            if (delta > 0.5f)
+                            {
+                                isFrozen = false;
+                                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                                return;
+                            }
+                        }
+
+                       
+                        WriteZ<Vector3>(matrixPtr + 0x60, frozenPos);
+                    }
+                }
+            }
+        }
+
+        
+        static float visualRotation = 0.0f;
+
+        if (SpringHack && localPlayer != 0)
+        {
+            uint32_t localRootBonePtr;
+            if (ReadZ(localPlayer + Root, localRootBonePtr))
+            {
+                uint32_t localTransformValue;
+                if (ReadZ(localRootBonePtr + 0x8, localTransformValue))
+                {
+                    uint32_t localTransformObjPtr;
+                    if (ReadZ(localTransformValue + 0x8, localTransformObjPtr))
+                    {
+                        uint32_t localMatrixValue;
+                        if (ReadZ(localTransformObjPtr + 0x20, localMatrixValue))
+                        {
+                            
+                            visualRotation += 40.0f;
+                            if (visualRotation > 360.0f) visualRotation = 0.0f;
+
+                         
+                            float rad = visualRotation * (3.14159265f / 180.0f);
+
+                           
+                            Vector4 rot;
+                            rot.x = 0;              // No inclinación lateral
+                            rot.y = sinf(rad / 2);  // Giro sobre el eje Y
+                            rot.z = 0;              // No inclinación frontal
+                            rot.w = cosf(rad / 2);  // Componente escalar
+
+                           
+                            WriteZ<Vector4>(localMatrixValue + 0x70, rot);
+                        }
+                    }
+                }
+            }
+        }
+
+        float newspeedcaida = 25.0f;
+        if (caidarapida) {
+            uint32_t playerAttributes = 0;
+            if (ReadZ(localPlayer + LocalPlayerAttributes, playerAttributes) && playerAttributes != 0)
+            {
+                WriteZ<float>(playerAttributes + 0x15C, newspeedcaida);
+                WriteZ<float>(playerAttributes + 0x160, newspeedcaida);
+            }
+        }
+
+        // --- Vision Hack ---
+        if (VisionHack)
+        {
+            uint32_t followCamera = 0;
+            if (ReadZ(localPlayer + FollowCamera, followCamera) && followCamera != 0)
+            {
+                WriteZ<float>(followCamera + 0x44, VisionSlider);
+            }
+        }
+
+        if (InfiniteBullents) {
+            uint32_t weapon = 0;
+            if (ReadZ(localPlayer + Weapon, weapon) && weapon != 0)
+            {
+                WriteZ(weapon + AmmoOffs, InfinitySliders);
+            }
+        }
+
+        bool activar = true;
+        if (noreloadpro) {
+            uint32_t reloadPtr = 0;
+            if (ReadZ(localPlayer + LocalPlayerAttributes, reloadPtr) && reloadPtr != 0) {
+                WriteZ<bool>(reloadPtr + NoReloadOffset, activar);
+            }
+        }
+
+        if (MedikitFast)
+        {
+            uint32_t XDE = 0;
+            if (ReadZ(localPlayer + MedikitOffset, XDE) && XDE)
+            {
+                WriteZ<float>(XDE + 0x60, velocidadmedikit < 0.75f ? 0.75f : velocidadmedikit);
+            }
+        }
+        
+
+        if (NoRecoil) {
+            uint32_t weapon = 0;
+            if (ReadZ(localPlayer + Weapon, weapon) && weapon != 0) {
+                uint32_t weaponData = 0;
+                if (ReadZ(weapon + WeaponData, weaponData) && weaponData != 0) {
+                    WriteZ<float>(weaponData + WeaponRecoil, 0.0f);
+                }
+            }
+        }
+
+        if (InstantFire)
+        {
+            uint32_t XDE = 0;
+            if (ReadZ(localPlayer + LocalPlayerAttributes, XDE) && XDE)
+            {
+                WriteZ<float>(XDE + 0x17C, 0.2f);
+            }
+        }
+
+        static bool isFlywallActive2 = false;
+        static Vector3 flywallPosition2 = Vector3(0, 0, 0);
+        static float flywallOffset2 = 1.9f;
+        static int flywallTickDelay2 = 1;
+        if (FlyWall) {
+            uint32_t rootPtr = 0;
+            if (localPlayer == 0) {}
+            else if (!ReadZ<uint32_t>(localPlayer + (uint32_t)Root, rootPtr) || rootPtr == 0) {}
+            else {
+                uint32_t t1 = 0;
+                if (!ReadZ<uint32_t>(rootPtr + 0x8, t1) || t1 == 0) {}
+                else {
+                    uint32_t t2 = 0;
+                    if (!ReadZ<uint32_t>(t1 + 0x8, t2) || t2 == 0) {}
+                    else {
+                        uint32_t matrixPtr = 0;
+                        if (!ReadZ<uint32_t>(t2 + 0x20, matrixPtr) || matrixPtr == 0) {}
+                        else {
+                            Vector3 currentPos;
+                            if (!ReadZ<Vector3>(matrixPtr + 0x60, currentPos)) {}
+                            else {
+                                if (!isFlywallActive2) {
+                                    Vector3 newPos = currentPos;
+                                    newPos.y -= flywallOffset2;
+
+                                    for (int i = 0; i < 50; i++)
+                                    {
+                                        WriteZ<Vector3>(matrixPtr + 0x60, newPos);
+                                        std::this_thread::sleep_for(std::chrono::milliseconds(flywallTickDelay2));
+                                    }
+                                    flywallPosition2 = newPos;
+                                    isFlywallActive2 = true;
+                                }
+                                else {
+                                    Vector3 posNow;
+                                    if (ReadZ<Vector3>(matrixPtr + 0x60, posNow))
+                                    {
+                                        float delta = Vector3::Distance(posNow, flywallPosition2);
+                                        if (delta > 0.3f)
+                                        {
+                                            isFlywallActive2 = false;
+                                            std::this_thread::sleep_for(std::chrono::milliseconds(flywallTickDelay2));
+                                        }
+                                        else
+                                        {
+                                            WriteZ<Vector3>(matrixPtr + 0x60, flywallPosition2);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        else {
+            isFlywallActive2 = false;
+        }
+
+        if (PullPlayer)
+        {
+            bool isCurrentlyFiring = false;
+            if (ReadZ(localPlayer + isFiringOffset, isCurrentlyFiring) && isCurrentlyFiring)
+                lastFireTime = std::chrono::steady_clock::now();
+            bool isFiring = (std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::steady_clock::now() - lastFireTime).count() < fireCooldownMs360);
+            if (isFiring)
+            {
+                uint32_t bestEntity = 0;
+                float closestCrosshairDist = FLT_MAX;
+                ImVec2 screenCenter(width / 2.0f, height / 2.0f);
+                uint32_t targetBoneOffsett;
+                if (SelectedPullBone == 0) targetBoneOffsett = Head;
+                else if (SelectedPullBone == 1) targetBoneOffsett = Spine;
+                else targetBoneOffsett = Root;
+                for (uint32_t i = 0; i < entitiesCount; ++i)
+                {
+
+                    uint32_t entityAddr = entities + (i * 0x10);
+
+                    int hash = 0;
+                    ReadZ(entityAddr + 0x0, hash);
+                if (hash < 0) return;
+
+                    
+                    ReadZ(entityAddr + 0x0C, entityAddr);
+                    if (entityAddr == 0) continue;
+                    if (entityAddr == localPlayer) continue;
+
+                 
+                    bool isDead = false, isTeam = false;
+                    if (!ReadZ(entityAddr + Player_IsDead, isDead) || isDead) continue;
+                    uint32_t avatarManager, avatar, avatarData;
+                    if (!ReadZ(entityAddr + AvatarManager, avatarManager) ||
+                        !ReadZ(avatarManager + Avatar, avatar) ||
+                        !ReadZ(avatar + Avatar_Data, avatarData)) continue;
+                    if (!ReadZ(avatarData + Avatar_Data_IsTeam, isTeam) || isTeam) continue;
+                    bool isKnocked = false;
+                    uint32_t shadowBase = 0;
+                    if (ReadZ(entityAddr + Player_ShadowBase, shadowBase) && shadowBase != 0) {
+                        int pose;
+                        if (ReadZ(shadowBase + XPose, pose) && pose == 8) isKnocked = true;
+                    }
+                if (isKnocked) return;
+                    uint32_t boneAddr = 0;
+                    if (!ReadZ(entityAddr + targetBoneOffsett, boneAddr)) continue;
+                    Vector3 targetPos = {};
+                    if (!GetNodePosition(boneAddr, targetPos)) continue;
+                    float dist3D = Vector3::Distance(mainPos, targetPos);
+                    if (dist3D > PullDis || dist3D < minDistanceToSkip) continue;
+                    ImVec2 bone2D = WorldToScreenImVec2(viewMatrix, targetPos, width, height);
+                    float crosshairDist = sqrtf(powf(bone2D.x - screenCenter.x, 2) + powf(bone2D.y - screenCenter.y, 2));
+                    if (crosshairDist < screenPullRange && crosshairDist < closestCrosshairDist)
+                    {
+                        closestCrosshairDist = crosshairDist;
+                        bestEntity = entityAddr;
+                    }
+                }
+
+                if (bestEntity)
+                {
+                    currentPullTarget = bestEntity;
+                    uint32_t boneToPull = 0, rootBone = 0;
+                    if (ReadZ(bestEntity + targetBoneOffsett, boneToPull) && ReadZ(bestEntity + Root, rootBone))
+                    {
+                        Vector3 targetBonePos = {}, rootPos = {};
+                        if (GetNodePosition(boneToPull, targetBonePos) && GetNodePosition(rootBone, rootPos))
+                        {
+                            uint32_t trans = 0, obj = 0, matrix = 0;
+                            if (ReadZ(rootBone + 0x8, trans) && ReadZ(trans + 0x8, obj) && ReadZ(obj + 0x20, matrix))
+                            {
+                                if (originalPositions.find(bestEntity) == originalPositions.end())
+                                    originalPositions[bestEntity] = rootPos;
+                                Vector3 viewDir(viewMatrix.m02, viewMatrix.m12, viewMatrix.m22);
+                                viewDir.Normalize();
+                                float depth = Vector3::Distance(mainPos, targetBonePos);
+                                Vector3 projectedPos = mainPos + (viewDir * depth);
+                                Vector3 offset = projectedPos - targetBonePos;
+                                pullTime += 0.025f;
+                                float pullProgress = fminf(pullTime * suavidad360, 1.0f);
+                                Vector3 pulledPos = rootPos + (offset * pullProgress);
+                                WriteZ<Vector3>(matrix + 0x60, pulledPos);
+                            }
+                        }
+                    }
+                }
+            }
+            else if (!originalPositions.empty())
+            {
+                for (auto const& [entityID, pos] : originalPositions)
+                {
+                    uint32_t rootBone = 0;
+                    if (ReadZ(entityID + Root, rootBone))
+                    {
+                        uint32_t trans = 0, obj = 0, matrix = 0;
+                        if (ReadZ(rootBone + 0x8, trans) && ReadZ(trans + 0x8, obj) && ReadZ(obj + 0x20, matrix))
+                            WriteZ<Vector3>(matrix + 0x60, pos);
+                    }
+                }
+                originalPositions.clear();
+                pullTime = 0.0f;
+                currentPullTarget = 0;
+            }
+        }
+    }
+

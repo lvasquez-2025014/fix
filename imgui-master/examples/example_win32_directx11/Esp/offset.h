@@ -98,85 +98,85 @@ void initOffsets(int game)
 
         Il2Cpp = 0x0;
         Libunity = 0x0;
-        InitBase = 0xA342EFC;
+        InitBase = 0xA150120;
         StaticClass = 0x5C;
         FireInterval = 0x100;
         Weapon_AddFireSpeed = 0x4A4;
-        WukongOrion = 0xB50;
+        WukongOrion = 0xB7C;
         RepeatFireInterval = 0x128;
         PA_FireIntervalScaleBuffECA = 0x1D0;
         //WallHackLocation = 0x152570E;
         //NightLocation = 0x2F89FF;
 
         CurrentMatch = 0x50;
-        MatchStatus = 0x8c;
+        MatchStatus = 0x8C;
 
         LocalPlayer = 0x94;
-        DictionaryEntities = 0x68;
+        DictionaryEntities = 0x6C;
 
         Player_IsDead = 0x50;
-        Player_Name = 0x31C ;
+        Player_Name = 0x35C;
         Player_Data = 0x48;
         RageCollider = 0x4E8;
 
-        Player_ShadowBase = 0x1A60;
+        Player_ShadowBase = 0x1DB8;
         XPose = 0x78;
 
-        AvatarManager = 0x504;
+        AvatarManager = 0x544;
         Avatar = 0xA8;
-        Avatar_IsVisible = 0x95;
+        Avatar_IsVisible = 0x99;
         Avatar_Data = 0x14;
         Avatar_Data_IsTeam = 0x59;
 
-        FollowCamera = 0x494;
+        FollowCamera = 0x4D4;
         Camera = 0x18;
-        AimRotation = 0x440;
-        MainCameraTransform = 0x28C;
+        AimRotation = 0x480;
+        MainCameraTransform = 0x2C8;
 
-        Weapon = 0x434;
+        Weapon = 0x474;
         WeaponData = 0x58;
         WeaponRecoil = 0x0C;
 
-        ViewMatrix = 0xE8;
-        LocalPlayerAttributes = 0x500;
+        ViewMatrix = 0xE0;
+        LocalPlayerAttributes = 0x53C;
         Speed = 0x3BC;
-        AmmoOffs = 0x6A4;
-        isFiringOffset = 0x58C;
-        BaseProfileInfo = 0x1A74;
+        AmmoOffs = 0x4CC;
+        isFiringOffset = 0x5CC;
+        BaseProfileInfo = 0x1DCC;
         HealdShieldEP = 0x10;
         NoReloadOffset = 0xC1;
-        AimSilent1 = 0x58C;
-        AimSilent2 = 0x9D0;
+        AimSilent1 = 0x5CC;
+        AimSilent2 = 0xA50;
         AimSilent3 = 0x38;
         AimSilent4 = 0x2C;
 
-        // Offsets de Huesos (Última actualización)
-        Head = 0x49C;            // Cabeza
+        // Offsets de Huesos (OB56)
+        Head = 0x4DC;            // Cabeza
 
         // === Torso / Core ===
-        Spine = 0x4A4;           // Columna (Ahora unificado con Neck en el offset nuevo)
-        Root = 0x4B0;            // Raíz
-        Hip = 0x4A0;             // Cadera
+        Spine = 0x4E4;           // Columna / Neck
+        Root = 0x4F0;            // Raíz
+        Hip = 0x4E0;             // Cadera
 
         // === Brazo Izquierdo ===
-        LeftSholder = 0x4D0;     // Hombro Izquierdo
-        LeftElbow = 0x4E4;       // Codo Izquierdo
-        LeftWrist = 0x4DC;       // Muñeca Izquierda
-        LeftHand = 0x4C8;        // Mano Izquierda
+        LeftSholder = 0x510;     // Hombro Izquierdo
+        LeftElbow = 0x524;       // Codo Izquierdo
+        LeftWrist = 0x51C;       // Muñeca Izquierda
+        LeftHand = 0x508;        // Mano Izquierda
 
         // === Brazo Derecho ===
-        RightSholder = 0x4D4;    // Hombro Derecho
-        RightElbow = 0x4E0;      // Codo Derecho
-        RightWrist = 0x4D8;      // Muñeca Derecha
-        RightHand = 0x498;       // Mano Derecha
+        RightSholder = 0x514;    // Hombro Derecho
+        RightElbow = 0x520;      // Codo Derecho
+        RightWrist = 0x518;      // Muñeca Derecha
+        RightHand = 0x4D8;       // Mano Derecha
 
         // === Pierna Izquierda ===
-        LeftCalf = 0x4B8;        // Pantorrilla / Tobillo Izquierdo (Usando LeftAnkle)
-        LeftFoot = 0x4C0;        // Pie Izquierdo
+        LeftCalf = 0x4F8;        // Pantorrilla / Tobillo Izquierdo
+        LeftFoot = 0x500;        // Pie Izquierdo
 
         // === Pierna Derecha ===
-        RightCalf = 0x4BC;       // Pantorrilla / Tobillo Derecho (Usando RightAnkle)
-        RightFoot = 0x4C4;       // Pie Derecho
+        RightCalf = 0x4FC;       // Pantorrilla / Tobillo Derecho
+        RightFoot = 0x504;       // Pie Derecho
     }
 
 }
